@@ -1,0 +1,29 @@
+[
+  {
+    "id": "seed-c12",
+    "label": "Көміртек-12 (бейтарап атом)",
+    "protons": 6,
+    "neutrons": 6,
+    "electrons": 6,
+    "createdAt": "2026-11-01T09:00:00.000Z",
+    "isPresetSeed": true
+  },
+  {
+    "id": "seed-na-ion",
+    "label": "Натрий катионы (Na⁺)",
+    "protons": 11,
+    "neutrons": 12,
+    "electrons": 10,
+    "createdAt": "2026-11-01T09:05:00.000Z",
+    "isPresetSeed": true
+  },
+  {
+    "id": "seed-o18",
+    "label": "Оттегі-18 ауыр изотопы",
+    "protons": 8,
+    "neutrons": 10,
+    "electrons": 8,
+    "createdAt": "2026-11-01T09:10:00.000Z",
+    "isPresetSeed": true
+  }
+]
