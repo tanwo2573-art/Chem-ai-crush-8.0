@@ -13,7 +13,7 @@ async function request(path:string,method='GET',body?:unknown,token?:string,extr
  const headers:Record<string,string>={apikey:KEY,...extra};
  if(token)headers.Authorization=`Bearer ${token}`;
  if(body!==undefined)headers['Content-Type']='application/json';
- const r=await rawFetch(`${BASE}${path}`,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+ const r=await rawFetch(`${BASE}${path}`,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
  const t=await r.text();let data:any=null;try{data=t?JSON.parse(t):null}catch{data=t}
  if(!r.ok)throw new Error(data?.msg||data?.message||data?.error_description||data?.error||`Supabase: ${r.status}`);
  return data;
@@ -34,7 +34,16 @@ export async function loadUser():Promise<ChemUser>{const token=await access();co
 export async function activateTeacher(code:string){await rpc('chem81_activate_teacher',{p_code:code});return loadUser();}
 export async function restoreEmailSession():Promise<{token:string;user:ChemUser}|null>{const h=new URLSearchParams(location.hash.slice(1));if(!h.get('access_token')||!h.get('refresh_token'))return null;try{setAuth({access_token:h.get('access_token')!,refresh_token:h.get('refresh_token')!,expires_in:Number(h.get('expires_in')||3600)});history.replaceState(null,'',location.pathname+location.search);await loadUser();return {token:await access(),user:currentUser!}}catch{session=null;currentUser=null;return null}}
 export async function logoutChem(){const t=session?.access_token;session=null;currentUser=null;if(t)try{await request('/auth/v1/logout','POST',undefined,t)}catch{}}
-async function signIn(email:string,password:string){setAuth(await request('/auth/v1/token?grant_type=password','POST',{email,password}));await loadUser();return {token:await access(),user:currentUser};}
+export async function signIn(email:string,password:string){setAuth(await request('/auth/v1/token?grant_type=password','POST',{email,password}));await loadUser();return {token:await access(),user:currentUser};}
+export async function verifySignupCode(email:string,code:string){
+ const token=code.trim();if(!/^\d{6,8}$/.test(token))throw Error('Поштадағы 6–8 таңбалы кодты енгізіңіз.');
+ const result=await request('/auth/v1/verify','POST',{email:email.trim().toLowerCase(),token,type:'email'});
+ if(!result?.access_token||!result?.refresh_token)throw Error('Растау сессиясы алынбады. Жүйеге қайта кіріңіз.');
+ setAuth(result);await loadUser();return {token:await access(),user:currentUser!};
+}
+export async function resendSignupCode(email:string){
+ await request('/auth/v1/resend','POST',{type:'signup',email:email.trim().toLowerCase()});
+}
 export async function signUp(body:any,teacher:boolean){
  const email=String(body.email||'').trim().toLowerCase(),password=String(body.password||''),fullName=String(body.fullName||'').trim(),school=String(body.school||'').trim();
  if(password.length<8)throw Error('Құпиясөз кемінде 8 таңба болуы керек.');

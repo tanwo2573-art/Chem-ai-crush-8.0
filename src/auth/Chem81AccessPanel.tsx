@@ -1,7 +1,7 @@
 /* CHEM AI CRUSH 8.1 — code-free teacher applications and private administrator approval. */
 import {useEffect,useState} from 'react';
 import {useAuth} from './AuthContext';
-import {activateTeacher,loadUser,rpc,signUp} from './chem81Api';
+import {activateTeacher,loadUser,rpc,signUp,signIn,verifySignupCode,resendSignupCode} from './chem81Api';
 const field='w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-sm text-[#170F2B]';
 const primary='px-4 py-2.5 rounded-xl bg-[#4C1D95] text-white text-sm font-semibold hover:bg-[#3B1578] disabled:opacity-50 cursor-pointer';
 const secondary='px-3 py-2 rounded-xl border border-[#DDD6FE] text-[#4C1D95] text-xs font-semibold bg-white cursor-pointer disabled:opacity-50';
@@ -10,6 +10,12 @@ type Application={user_id:string;full_name:string;email:string;school:string;sta
 export function Chem81AccessPanel(){
  const {user,token,setSession,logout}=useAuth();
  const [name,setName]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[school,setSchool]=useState(''),[code,setCode]=useState(''),[items,setItems]=useState<Application[]>([]),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(false);
+ const [mode,setMode]=useState<'login'|'student'|'teacher'|'verify'>('login');
+ const [otp,setOtp]=useState(''),[grade,setGrade]=useState(8),[lastSent,setLastSent]=useState(0),[clock,setClock]=useState(Date.now());
+ useEffect(()=>{const t=window.setInterval(()=>setClock(Date.now()),1000);return()=>window.clearInterval(t)},[]);
+ const remaining=Math.max(0,Math.ceil((lastSent+60000-clock)/1000));
+ function switchMode(next:typeof mode){setMode(next);setMsg('');setError(false);setOtp('');setPassword('');}
+ function markSent(){const t=Date.now();setLastSent(t);setClock(t);}
  async function run(action:()=>Promise<string>){setBusy(true);setMsg('');setError(false);try{setMsg(await action())}catch(e){setError(true);setMsg(e instanceof Error?e.message:'Әрекет сәтсіз болды.')}finally{setBusy(false)}}
  async function refreshUser(){if(!token)return;const next=await loadUser();setSession(token,next)}
  async function refreshList(){const result=await rpc('chem81_teacher_requests',{});setItems(Array.isArray(result)?result:[])}
@@ -17,7 +23,29 @@ export function Chem81AccessPanel(){
  useEffect(()=>{setCode('');setPassword('');setMsg('');setSchool('')},[user?.id]);
  return <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pb-6 space-y-4" aria-label="Мұғалімдерді тіркеу және басқару">
  {msg&&<div role="status" className={`p-3 rounded-xl border text-sm ${error?'bg-red-50 border-red-200 text-red-700':'bg-[#ECFEFF] border-[#67E8F9] text-[#155E75]'}`}>{msg}</div>}
- {!user&&<div className={card}><details><summary className="cursor-pointer font-display text-lg font-bold text-[#4C1D95]">Мұғалім ретінде тіркелу</summary><p className="mt-3 text-sm text-[#5B4D7A]">Шақыру коды қажет емес. Поштаңызды растаңыз, әкімші өтінішіңізді мақұлдағаннан кейін мұғалім кабинеті ашылады.</p><form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();void run(async()=>{const result=await signUp({fullName:name,email,password,school},true);setPassword('');if(result.confirmationRequired)return 'Поштаңызға растау хаты жіберілді. Сілтемені ашып, жүйеге кіріңіз.';if(result.token&&result.user)setSession(result.token,result.user);return 'Өтініш жіберілді.'})}}><label className="text-xs font-semibold">Аты-жөні<input className={field} required minLength={2} maxLength={180} value={name} onChange={e=>setName(e.target.value)}/></label><label className="text-xs font-semibold">Мектеп атауы<input className={field} required minLength={2} maxLength={200} value={school} onChange={e=>setSchool(e.target.value)}/></label><label className="text-xs font-semibold">Электрондық пошта<input className={field} required type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="text-xs font-semibold">Құпиясөз<input className={field} required type="password" minLength={8} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><button className={primary+' sm:col-span-2'} disabled={busy} type="submit">Мұғалім ретінде тіркелу</button></form></details></div>}
+ {!user&&<div className="max-w-[1020px] mx-auto pt-8"><div className={card}>
+ <div className="text-xs font-mono font-semibold text-[#0891B2]">CHEM AI CRUSH 8.1 · ҚАУІПСІЗ КАБИНЕТ</div>
+ <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#170F2B]">Мұғалім және оқушы аккаунты</h1>
+ <div className="flex flex-wrap gap-2 bg-[#F4F1FC] rounded-xl p-1.5">{(['login','teacher','student','verify'] as const).map((m,i)=><button key={m} type="button" disabled={busy} className={mode===m?primary:secondary} onClick={()=>switchMode(m)}>{['Жүйеге кіру','Мұғалім ретінде тіркелу','Оқушы ретінде тіркелу','Поштаны растау'][i]}</button>)}</div>
+ <p className="text-sm text-[#5B4D7A]">{mode==='verify'?'Поштаңызға келген сандық кодты енгізіңіз. Хат келмесе, қайта жіберу батырмасын басыңыз.':mode==='teacher'?'Шақыру коды қажет емес. Поштаңызды растағаннан кейін әкімшінің мақұлдауын күтіңіз.':mode==='student'?'Поштаңызды бір реттік кодпен растаңыз.':'Тіркелген электрондық поштаңыз және құпиясөзіңіз арқылы кіріңіз.'}</p>
+ <form className="grid gap-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();void run(async()=>{
+ if(mode==='verify'){const result=await verifySignupCode(email,otp);setOtp('');setSession(result.token,result.user);return 'Электрондық пошта расталды.';}
+ if(mode==='login'){const result=await signIn(email.trim().toLowerCase(),password);if(!result.user)throw Error('Профиль табылмады');setSession(result.token,result.user);setPassword('');return 'Жүйеге кірдіңіз.';}
+ const result=await signUp({fullName:name,email,password,school,grade},mode==='teacher');setPassword('');
+ if(result.confirmationRequired){setMode('verify');markSent();return 'Растау коды сұратылды. Поштаңызды, оның ішінде Спам бөлімін тексеріңіз.';}
+ if(result.token&&result.user)setSession(result.token,result.user);return 'Аккаунт тіркелді.';
+ })}}>
+ {(mode==='teacher'||mode==='student')&&<label className="text-xs font-semibold">Аты-жөні<input className={field} required minLength={2} maxLength={180} value={name} onChange={e=>setName(e.target.value)} autoComplete="name"/></label>}
+ {mode==='teacher'&&<label className="text-xs font-semibold">Мектеп атауы<input className={field} required minLength={2} maxLength={200} value={school} onChange={e=>setSchool(e.target.value)}/></label>}
+ {mode==='student'&&<label className="text-xs font-semibold">Сынып<select className={field} value={grade} onChange={e=>setGrade(Number(e.target.value))}>{[7,8,9,10,11].map(g=><option key={g} value={g}>{g}-сынып</option>)}</select></label>}
+ <label className="text-xs font-semibold sm:col-span-2">Электрондық пошта<input className={field} required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>
+ {mode!=='verify'&&<label className="text-xs font-semibold sm:col-span-2">Құпиясөз<input className={field} required type="password" minLength={mode==='login'?1:8} autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)}/></label>}
+ {mode==='verify'&&<label className="text-xs font-semibold sm:col-span-2">Растау коды<input className={field+' text-center tracking-widest text-lg'} required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" minLength={6} maxLength={8} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="6–8 таңба"/></label>}
+ <button className={primary+' sm:col-span-2'} disabled={busy} type="submit">{busy?'Өңделуде…':mode==='verify'?'Кодты растау':mode==='login'?'Жүйеге кіру':'Тіркелу және код алу'}</button>
+ </form>
+ {mode==='verify'&&<button type="button" className={secondary} disabled={busy||remaining>0||!email.trim()} onClick={()=>void run(async()=>{await resendSignupCode(email);markSent();return 'Растау коды қайта сұратылды. Поштаңызды тексеріңіз.'})}>{remaining>0?`Қайта жіберу (${remaining} сек.)`:'Кодты қайта жіберу'}</button>}
+ </div></div>}
+
  {user&&token&&user.role==='student'&&user.teacherRequest==='pending'&&<div className={card}><div className="text-xs font-mono text-[#0891B2] font-semibold">МҰҒАЛІМ ӨТІНІШІ</div><h2 className="font-display text-xl font-bold">Мақұлдау күтілуде</h2><p className="text-sm text-[#5B4D7A]">{user.fullName}, өтінішіңіз жіберілді. Поштаңызды растаңыз. Бас әкімші мақұлдаған кезде мұғалім кабинеті ашылады.</p><div className="flex flex-wrap gap-2"><button className={primary} disabled={busy} onClick={()=>void run(async()=>{await refreshUser();return 'Мәртебе жаңартылды.'})}>Мәртебені тексеру</button><button className={secondary} onClick={logout}>Шығу</button></div></div>}
  {user&&token&&user.role==='student'&&user.teacherRequest==='rejected'&&<div className={card}><h2 className="font-display text-lg font-bold">Өтініш мақұлданбады</h2><p className="text-sm text-[#5B4D7A]">Қажет болса платформа әкімшісіне хабарласыңыз.</p><button className={secondary} onClick={logout}>Шығу</button></div>}
  {user&&token&&user.role==='student'&&!user.teacherRequest&&<div className={card}><details><summary className="cursor-pointer text-sm font-semibold text-[#4C1D95]">Мұғалім кабинетін ашуға өтініш беру</summary><form className="mt-3 space-y-2" onSubmit={e=>{e.preventDefault();void run(async()=>{await rpc('chem81_request_teacher',{p_school:school});await refreshUser();return 'Өтініш жіберілді.'})}}><input className={field} required minLength={2} maxLength={200} value={school} onChange={e=>setSchool(e.target.value)} placeholder="Мектеп атауы"/><button className={primary} disabled={busy}>Өтініш жіберу</button></form></details></div>}
