@@ -120,7 +120,7 @@ function AppShell() {
           <EbqInclusiveWorkspace onOpenConstructor={handleOpenConstructor} />
         )}
 
-        {route === 'teacher' && <>{(!user || user.role==='teacher' || !user.teacherRequest) && <TeacherCommandWorkspace />}<Chem81AccessPanel />{user && (user.role==='teacher' || !user.teacherRequest) && <Chem81AssessmentPanel />}</>}
+        {route === 'teacher' && <>{(user && (user.role==='teacher' || !user.teacherRequest)) && <TeacherCommandWorkspace />}<Chem81AccessPanel />{user && (user.role==='teacher' || !user.teacherRequest) && <Chem81AssessmentPanel />}</>}
 
         {route === 'quest' && (
           <ChemQuestWorkspace
