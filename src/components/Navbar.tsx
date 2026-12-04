@@ -2,6 +2,7 @@
 
 import { Bell, Menu, Search, User, X } from 'lucide-react';
 import { useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 
 export type ActiveRoute =
   | 'overview'
@@ -34,6 +35,8 @@ export function Navbar({
   onOpenSearchModal,
   onOpenNotifications,
 }: NavbarProps) {
+  const { user, token } = useAuth();
+  const accountLabel = user && token ? 'Жеке кабинет' : 'Кіру / Тіркелу';
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLink = (route: ActiveRoute, anchorId?: string) => {
@@ -131,7 +134,7 @@ export function Navbar({
             className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#4C1D95] text-white text-xs sm:text-sm font-semibold hover:bg-[#3B1578] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <User className="w-3.5 h-3.5 text-[#22D3EE]" />
-            <span>Кіру / Тіркелу</span>
+            <span>{accountLabel}</span>
           </button>
 
           <button
@@ -185,7 +188,7 @@ export function Navbar({
             }}
             className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#4C1D95]"
           >
-            Кіру / Тіркелу
+            {accountLabel}
           </button>
         </div>
       )}
