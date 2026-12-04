@@ -74,7 +74,7 @@ function AppShell() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9FE] text-[#170F2B]">
-      <Navbar activeRoute={route} onNavigate={handleNavigate} />
+      <Navbar activeRoute={route} onNavigate={handleNavigate} onOpenAuthModal={() => handleNavigate('teacher')} />
 
       <main className="flex-1">
         {route === 'overview' && (
