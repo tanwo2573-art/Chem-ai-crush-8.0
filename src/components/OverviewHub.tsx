@@ -21,7 +21,7 @@ import { PLATFORM_SYSTEMS, type SystemId } from '../data/platformSystems';
 import { getPlatformStats } from '../chemistry/untExamEngine';
 import { getUnt2026BankStats } from '../data/unt2026/variantsIndex';
 import { EqualAccessLogo } from './common/EqualAccessLogo';
-import { AUTHOR_PORTRAIT_STORAGE_KEY } from './AuthorProfilePage';
+import { getAuthorPortraitUrl } from './AuthorProfilePage';
 import type { ActiveRoute } from './Navbar';
 
 interface OverviewHubProps {
@@ -48,14 +48,7 @@ export function OverviewHub({
   onNavigate,
 }: OverviewHubProps) {
   const [heroImgError, setHeroImgError] = useState(false);
-  const [authorPortraitUrl] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      return window.localStorage.getItem(AUTHOR_PORTRAIT_STORAGE_KEY);
-    } catch {
-      return null;
-    }
-  });
+  const [authorPortraitUrl] = useState<string | null>(getAuthorPortraitUrl);
 
   const platformStats = getPlatformStats(PLATFORM_SYSTEMS);
   const unt2026Stats = getUnt2026BankStats();
@@ -235,7 +228,7 @@ export function OverviewHub({
         >
           {!heroImgError ? (
             <img
-              src="/src/assets/images/chem_hero_scene_1795447336680.jpg"
+              src={new URL('../assets/images/chem_hero_scene_1795447336680.jpg', import.meta.url).href}
               alt="Фотореалистік зертханалық шыны ыдыстар, күлгін, көгілдір және күлгін жарықпен жарықтандырылған 3D молекулалар"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgError(true)}

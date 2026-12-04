@@ -15,7 +15,17 @@ import {
 import { EqualAccessLogo } from './common/EqualAccessLogo';
 import type { ActiveRoute } from './Navbar';
 
-export const AUTHOR_PORTRAIT_STORAGE_KEY = 'chem_ai_crush_author_portrait_v1';
+export const AUTHOR_PORTRAIT_STORAGE_KEY = 'chem_ai_crush_author_portrait_v2';
+export const DEFAULT_AUTHOR_PORTRAIT_URL = new URL('./author-portrait.jpg', import.meta.url).href;
+
+export function getAuthorPortraitUrl(): string {
+  if (typeof window === 'undefined') return DEFAULT_AUTHOR_PORTRAIT_URL;
+  try {
+    return window.localStorage.getItem(AUTHOR_PORTRAIT_STORAGE_KEY) || DEFAULT_AUTHOR_PORTRAIT_URL;
+  } catch {
+    return DEFAULT_AUTHOR_PORTRAIT_URL;
+  }
+}
 
 interface AuthorProfilePageProps {
   onBack: () => void;
@@ -24,14 +34,7 @@ interface AuthorProfilePageProps {
 
 export function AuthorProfilePage({ onBack, onNavigate }: AuthorProfilePageProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [portraitUrl, setPortraitUrl] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      return window.localStorage.getItem(AUTHOR_PORTRAIT_STORAGE_KEY);
-    } catch {
-      return null;
-    }
-  });
+  const [portraitUrl, setPortraitUrl] = useState<string | null>(getAuthorPortraitUrl);
   const [uploadFeedbackKk, setUploadFeedbackKk] = useState<string | null>(null);
   const [uploadErrorKk, setUploadErrorKk] = useState<string | null>(null);
 
@@ -72,8 +75,8 @@ export function AuthorProfilePage({ onBack, onNavigate }: AuthorProfilePageProps
     } catch {
       // ignore
     }
-    setPortraitUrl(null);
-    setUploadFeedbackKk('Портрет жойылды. Жаңа сурет жүктей аласыз.');
+    setPortraitUrl(DEFAULT_AUTHOR_PORTRAIT_URL);
+    setUploadFeedbackKk('Жеке портрет өшірілді. Негізгі автор портреті қалпына келтірілді.');
     setUploadErrorKk(null);
   };
 
@@ -136,7 +139,7 @@ export function AuthorProfilePage({ onBack, onNavigate }: AuthorProfilePageProps
                 <Upload className="w-3.5 h-3.5" />
                 <span>{portraitUrl ? 'Суретті ауыстыру' : 'Автор суретін жүктеу'}</span>
               </button>
-              {portraitUrl && (
+              {portraitUrl && portraitUrl !== DEFAULT_AUTHOR_PORTRAIT_URL && (
                 <button
                   type="button"
                   onClick={handleRemovePortrait}
