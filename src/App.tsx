@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import { Chem81AccessPanel } from './auth/Chem81AccessPanel';
+import { Chem81AssessmentPanel } from './auth/Chem81AssessmentPanel';
 import { AccessibilityProvider } from './context/AccessibilityContext';
 import { Navbar, type ActiveRoute } from './components/Navbar';
 import { OverviewHub } from './components/OverviewHub';
@@ -21,7 +23,7 @@ import { CopyrightPolicyPage } from './components/CopyrightPolicyPage';
 import { PLATFORM_SYSTEMS, type SystemId } from './data/platformSystems';
 
 function AppShell() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
 
   const [route, setRoute] = useState<ActiveRoute>(() => {
     if (typeof window !== 'undefined') {
@@ -112,14 +114,13 @@ function AppShell() {
         )}
 
         {route === 'unt' && <UntPracticeWorkspace authToken={token} />}
-
         {route === 'olympiad' && <OlympiadWorkspace authToken={token} />}
 
         {route === 'ebq' && (
           <EbqInclusiveWorkspace onOpenConstructor={handleOpenConstructor} />
         )}
 
-        {route === 'teacher' && <TeacherCommandWorkspace />}
+        {route === 'teacher' && <>{(!user || user.role==='teacher' || !user.teacherRequest) && <TeacherCommandWorkspace />}<Chem81AccessPanel />{user && (user.role==='teacher' || !user.teacherRequest) && <Chem81AssessmentPanel />}</>}
 
         {route === 'quest' && (
           <ChemQuestWorkspace
@@ -135,9 +136,7 @@ function AppShell() {
           />
         )}
 
-        {route === 'copyright' && (
-          <CopyrightPolicyPage onBack={() => handleNavigate('overview')} />
-        )}
+        {route === 'copyright' && <CopyrightPolicyPage onBack={() => handleNavigate('overview')} />}
 
         {route === 'system-detail' && (
           <SystemRoadmapView
