@@ -484,7 +484,9 @@ function Practice({ lang, canSave }: { lang: number; canSave: boolean }) {
     </section>
   );
 }
+const Science = lazy(() => import("./Science"));
 export default function Learning() {
+  const [tool, openTool] = useState("");
   const { user } = useAuth();
   const [live, setLive] = useState(() =>
     new URLSearchParams(location.search).has("live"),
@@ -502,8 +504,9 @@ export default function Learning() {
           {lang ? "Қазақша" : "Русский"}
         </button>
         <button
-          aria-pressed={!report && !live}
+          aria-pressed={!tool && !report && !live}
           onClick={() => {
+            openTool("");
             setLive(false);
             setReport(false);
           }}
@@ -512,8 +515,9 @@ export default function Learning() {
         </button>
         {user && (
           <button
-            aria-pressed={report && !live}
+            aria-pressed={!tool && report && !live}
             onClick={() => {
+              openTool("");
               setLive(false);
               setReport(true);
             }}
@@ -521,11 +525,34 @@ export default function Learning() {
             {user.role === "teacher" ? "CHEM Analytics" : "CHEM ID"}
           </button>
         )}
-        <button aria-pressed={live} onClick={() => setLive(true)}>
+        <button
+          aria-pressed={!tool && live}
+          onClick={() => {
+            openTool("");
+            setLive(true);
+          }}
+        >
           CHEM LIVE
         </button>
+        {[
+          ["molecule", "Molecule 3D"],
+          ["reaction", "Reaction Engine"],
+          ["tutor", "Tutor"],
+        ].map(([id, title]) => (
+          <button
+            key={id}
+            aria-pressed={tool === id}
+            onClick={() => openTool(id)}
+          >
+            {title}
+          </button>
+        ))}
       </section>
-      {live ? (
+      {tool ? (
+        <Suspense fallback={<p>…</p>}>
+          <Science tab={tool} lang={lang} />
+        </Suspense>
+      ) : live ? (
         user ? (
           <Suspense fallback={<p>…</p>}>
             <Live

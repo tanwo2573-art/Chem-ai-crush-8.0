@@ -151,3 +151,9 @@ export async function watchRoom(room:string, refresh:()=>void){
  },refresh).subscribe();
  return ()=>{void client.removeAllChannels().finally(()=>client.disconnect())};
 }
+
+export async function conceptHint(lesson:string,lang:'kk'|'ru'){
+ const result=await request('/functions/v1/chem9-tutor','POST',{lesson,lang},await access());
+ if(typeof result?.answer!=='string')throw Error('AI');
+ return result.answer as string;
+}
