@@ -19,6 +19,7 @@ try{
  await root.query(fixtureSql);
  await root.query('create publication supabase_realtime');
  await root.query(await readFile('supabase/migrations/20261213090200_chem9_live.sql','utf8'));
+ await root.query(await readFile('supabase/migrations/20261213090400_chem9_rounds.sql','utf8'));
  await root.query(`insert into class_students select '${uid(101)}',id,'approved' from profiles where role='student' and id>='${uid(5)}'`);
  async function login(n){
    const c=await connect();
@@ -26,15 +27,20 @@ try{
    return async(action,payload)=>(await c.query('select chem9_live($1,$2) result',[action,JSON.stringify(payload)])).rows[0].result;
  }
  const teacher=await login(1);
- const {pin,room}=await teacher('create',{class:uid(101),prompt:'H₂O?',options:['a','b','c','d'],answer:2,seconds:60});
+ const {pin,room}=await teacher('create',{class:uid(101),prompt:'H₂O?',options:['a','b','c','d'],answer:2,seconds:60,teams:true,more:[{prompt:'CO₂?',options:['a','b','c','d'],answer:3}]});
  const students=await Promise.all(Array.from({length:40},(_,i)=>login(i+5)));
  const start=Date.now();
  await Promise.all(students.map(s=>s('join',{pin})));
  assert.equal((await teacher('start',{room})).players.length,40);
  const results=await Promise.all(students.map((s,i)=>s('answer',{room,choice:i%4})));
  assert.ok(results.every(r=>r.answer===null));
+ await teacher('next',{room,round:1});
+ const resumed=await Promise.all(students.map(s=>s('join',{pin})));
+ assert.ok(resumed.every(r=>r.round===2&&r.players.length===40));
+ await Promise.all(students.map((s,i)=>s('answer',{room,round:2,choice:i%4})));
  const final=await teacher('finish',{room});
  assert.equal(final.players.filter(p=>p.answered).length,40);
- assert.equal(final.players.filter(p=>p.score===1).length,10);
- console.log('40 connections, 40 answers, 10 correct, elapsed ms',Date.now()-start);
+ assert.equal(final.players.filter(p=>p.score===1).length,20);
+ assert.equal(final.players.filter(p=>p.team===1).length,20);
+ console.log('40 connections, 40 reconnects, 80 answers, 20 correct, elapsed ms',Date.now()-start);
 }finally{await Promise.all(clients.map(c=>c.end()))}
