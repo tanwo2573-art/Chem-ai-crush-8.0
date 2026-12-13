@@ -7,7 +7,19 @@ interface AuthContextValue {user:AuthUser|null;token:string|null;setSession:(tok
 const AuthContext=createContext<AuthContextValue|null>(null);
 export function AuthProvider({children}:{children:ReactNode}){
  const [token,setToken]=useState<string|null>(null);const [user,setUser]=useState<AuthUser|null>(null);
- useEffect(()=>{let live=true;void restoreEmailSession().then(s=>{if(live&&s){setToken(s.token);setUser(s.user)}});return()=>{live=false}},[]);
+ const [loading,setLoading]=useState(true);
+ useEffect(()=>{
+   let live=true;
+   const reset=()=>{setToken(null);setUser(null)};
+   window.addEventListener('chem81:logout',reset);
+   void restoreEmailSession().then(s=>{
+     if(!live)return;
+     if(s){setToken(s.token);setUser(s.user)}
+     setLoading(false);
+   });
+   return ()=>{live=false;window.removeEventListener('chem81:logout',reset)};
+ },[]);
+ if(loading)return <div role="status">Жүктелуде…</div>;
  const setSession=(t:string,u:AuthUser)=>{setToken(t);setUser(u)};
  const logout=()=>{setToken(null);setUser(null);void logoutChem()};
  return <AuthContext.Provider value={{user,token,setSession,logout}}>{children}</AuthContext.Provider>;

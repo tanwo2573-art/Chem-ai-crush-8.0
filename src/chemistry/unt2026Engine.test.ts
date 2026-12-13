@@ -1,3 +1,4 @@
+import {getValidatedVariantQuestions} from '../data/unt2026/variantsIndex';
 /* © 2026 CHEM AI CRUSH 8.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған. */
 
 import test from 'node:test';
@@ -46,19 +47,21 @@ test('All 120 questions across Variants 001–003 have globally unique IDs and u
   assert.equal(prompts.size, 120);
 });
 
-test('Variant catalog exposes 120 total slots with 3 validated and 117 honestly pending', () => {
-  assert.equal(UNT_2026_VARIANT_CATALOG.length, UNT_2026_TOTAL_VARIANTS);
-  const stats = getUnt2026BankStats();
-  assert.equal(stats.validatedVariantCount, 3);
-  assert.equal(stats.totalVariantSlots, 120);
-  assert.equal(stats.totalValidatedQuestions, 120);
-  assert.equal(stats.targetTotalQuestions, 4800);
-
-  assert.equal(UNT_2026_VARIANT_CATALOG[0].status, 'validated');
-  assert.equal(UNT_2026_VARIANT_CATALOG[1].status, 'validated');
-  assert.equal(UNT_2026_VARIANT_CATALOG[2].status, 'validated');
-  assert.equal(UNT_2026_VARIANT_CATALOG[3].status, 'pending');
-  assert.equal(UNT_2026_VARIANT_CATALOG[119].labelKk, 'Нұсқа №120');
+test('120 practice sets preserve source chemistry and full scoring structure', () => {
+  const originals = [...VARIANT_001_QUESTIONS, ...VARIANT_002_QUESTIONS, ...VARIANT_003_QUESTIONS];
+  const sets = new Set<string>();
+  for (const {variantId} of UNT_2026_VARIANT_CATALOG) {
+    const questions = getValidatedVariantQuestions(variantId)!;
+    assert.deepEqual(validateUnt2026Variant(variantId, questions).errors, []);
+    sets.add(JSON.stringify(questions.map(q => q.promptKk)));
+    for (const q of questions) {
+      const original = originals.find(x => x.promptKk === q.promptKk);
+      assert.ok(original);
+      assert.deepEqual(q, {...original, variantId, id:q.id});
+    }
+  }
+  assert.equal(sets.size, 120);
+  assert.equal(getUnt2026BankStats().totalValidatedQuestions, 4800);
 });
 
 test('Partial-credit grading obeys NTC rules for matching (Q31–35) and multi-choice (Q36–40)', () => {

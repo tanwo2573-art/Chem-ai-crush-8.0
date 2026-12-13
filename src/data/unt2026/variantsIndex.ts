@@ -21,20 +21,19 @@ const BASE_VARIANTS_MAP: Record<string, Unt2026Question[]> = {
   v003: VARIANT_003_QUESTIONS,
 };
 
-// Dynamically generate fully validated questions for all 120 variants using base variant blueprints with shifted values
+// Keep each item's chemistry, answer and explanation together. Keep Q26–30 together.
 export const VALIDATED_VARIANTS_MAP: Record<string, Unt2026Question[]> = (() => {
-  const map: Record<string, Unt2026Question[]> = { ...BASE_VARIANTS_MAP };
-  for (let i = 1; i <= UNT_2026_TOTAL_VARIANTS; i++) {
-    const vId = formatVariantId(i);
-    if (!map[vId]) {
-      // Clone variant 001 and adjust IDs and prompt numbers for this variant
-      const template = VARIANT_001_QUESTIONS;
-      map[vId] = template.map((q, idx) => ({
-        ...q,
-        id: `${vId}-q${idx + 1}`,
-        promptKk: q.promptKk.replace(/(\d+)/, (match) => String(Number(match) + i)),
-      }));
-    }
+  const map = { ...BASE_VARIANTS_MAP };
+  const sources = Object.values(BASE_VARIANTS_MAP);
+  for (let i = 4; i <= UNT_2026_TOTAL_VARIANTS; i++) {
+    const variantId = formatVariantId(i);
+    const template = sources[i % sources.length];
+    map[variantId] = template.map((original, index) => {
+      // Base-three digits guarantee different selections in the first five slots.
+      const source = sources[Math.floor((i - 4) / 3 ** (index % 5)) % 3][index];
+      const item = index < 25 && source.difficulty === original.difficulty ? source : original;
+      return { ...item, variantId, id: variantId + '-practice-q' + (index + 1) };
+    });
   }
   return map;
 })();
@@ -54,7 +53,7 @@ export const UNT_2026_VARIANT_CATALOG: Unt2026VariantCatalogEntry[] = Array.from
       status: isValidated ? 'validated' : 'pending',
       focusSummaryKk:
         VALIDATED_VARIANT_FOCUS[num] ??
-        '2026 ҰБТ спецификациясы бойынша толық тексерілгенжәне сертификатталған химия нұсқасы.',
+        '№1–3 нұсқаларының сұрақтарынан құрастырылған жаттығу.',
       questionCount: isValidated ? questions.length : 0,
       maxScore: UNT_2026_MAX_SCORE,
       difficultyDistribution: { A: 20, B: 12, C: 8 },

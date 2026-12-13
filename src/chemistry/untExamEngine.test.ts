@@ -86,7 +86,7 @@ test('analyzeUntExam computes topic & difficulty breakdowns and weakest topic', 
 test('getPlatformStats dynamically computes active modules vs total modules honestly', () => {
   const stats = getPlatformStats(PLATFORM_SYSTEMS);
   assert.equal(stats.totalCount, 8);
-  assert.equal(stats.activeCount, 6);
-  assert.equal(stats.inDevCount, 2);
-  assert.equal(stats.activeRatioLabel, '6 / 8 жүйе');
+  assert.equal(stats.activeCount, 7);
+  assert.equal(stats.inDevCount, 1);
+  assert.equal(stats.activeRatioLabel, '7 / 8 жүйе');
 });

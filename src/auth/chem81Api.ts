@@ -18,11 +18,24 @@ async function request(path:string,method='GET',body?:unknown,token?:string,extr
  if(!r.ok)throw new Error(data?.msg||data?.message||data?.error_description||data?.error||`Supabase: ${r.status}`);
  return data;
 }
-function setAuth(s:Session){session={...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600)};return session}
+const storageKey = 'chem81.session';
+function clearAuth(){
+ session=null;
+ currentUser=null;
+ try { sessionStorage.removeItem(storageKey); } catch { /* storage disabled */ }
+ window.dispatchEvent(new Event('chem81:logout'));
+}
+function setAuth(s: Session){
+ if (!s?.access_token || !s.refresh_token) throw Error('Сессия жарамсыз.');
+ session={...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600)};
+ const {access_token,refresh_token,expires_at}=session;
+ try { sessionStorage.setItem(storageKey, JSON.stringify({access_token,refresh_token,expires_at})); } catch { /* memory only */ }
+ return session;
+}
 async function access(){
  if(!session)throw new Error('Алдымен аккаунтқа кіріңіз.');
  if((session.expires_at||0)>Date.now()/1000+60)return session.access_token;
- if(!refreshing){const prior=session;refreshing=(async()=>{try{const next=await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:prior.refresh_token});return session===prior?setAuth(next):session}catch{session=null;currentUser=null;return null}finally{refreshing=null}})()}
+ if(!refreshing){const prior=session;refreshing=(async()=>{try{const next=await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:prior.refresh_token});return session===prior?setAuth(next):session}catch{if(session===prior)clearAuth();return null}finally{refreshing=null}})()}
  const s=await refreshing;if(!s)throw new Error('Сессия аяқталды. Қайта кіріңіз.');return s.access_token;
 }
 export async function db(table:string,query='',method='GET',body?:unknown,prefer?:string){return request(`/rest/v1/${table}${query?'?'+query:''}`,method,body,await access(),prefer?{Prefer:prefer}:{})}
@@ -30,16 +43,58 @@ export async function rpc(name:string,args:Record<string,unknown>){return db('rp
 export async function rows(table:string,query='select=*'):Promise<any[]>{const all:any[]=[];for(let offset=0;;offset+=500){const data=await request(`/rest/v1/${table}?${query}&limit=500&offset=${offset}`,'GET',undefined,await access());if(!Array.isArray(data))throw Error('Деректер форматы қате');all.push(...data);if(data.length<500)return all;}}
 const eq=(x:string)=>encodeURIComponent(x);
 const iso=()=>new Date().toISOString();
-export async function loadUser():Promise<ChemUser>{const token=await access();const u=await request('/auth/v1/user','GET',undefined,token);const p=(await db('profiles',`id=eq.${eq(u.id)}&select=*`))[0];if(!p)throw Error('Профиль табылмады.');const status=await rpc('chem81_account_status',{});currentUser={id:p.id,fullName:p.full_name,email:u.email||'',role:p.role,grade:p.grade??undefined,createdAt:p.created_at,isAdmin:!!status.isAdmin,adminExists:!!status.adminExists,teacherRequest:status.teacherRequest??null};return currentUser;}
+export async function loadUser():Promise<ChemUser>{const token=await access();const u=await request('/auth/v1/user','GET',undefined,token);const p=(await db('profiles',`id=eq.${eq(u.id)}&select=*`))[0];if(!p)throw Error('Профиль табылмады.');if(p.id!==u.id || !['teacher','student'].includes(p.role))throw Error('Профиль рөлі жарамсыз.');
+ const status=await rpc('chem81_account_status',{});
+ if(session?.access_token!==token)throw Error('Сессия өзгерді.');
+ currentUser={id:p.id,fullName:p.full_name,email:u.email||'',role:p.role,grade:p.grade??undefined,createdAt:p.created_at,isAdmin:!!status.isAdmin,adminExists:!!status.adminExists,teacherRequest:status.teacherRequest??null};return currentUser;}
 export async function activateTeacher(code:string){await rpc('chem81_activate_teacher',{p_code:code});return loadUser();}
-export async function restoreEmailSession():Promise<{token:string;user:ChemUser}|null>{const h=new URLSearchParams(location.hash.slice(1));if(!h.get('access_token')||!h.get('refresh_token'))return null;try{setAuth({access_token:h.get('access_token')!,refresh_token:h.get('refresh_token')!,expires_in:Number(h.get('expires_in')||3600)});history.replaceState(null,'',location.pathname+location.search);await loadUser();return {token:await access(),user:currentUser!}}catch{session=null;currentUser=null;return null}}
-export async function logoutChem(){const t=session?.access_token;session=null;currentUser=null;if(t)try{await request('/auth/v1/logout','POST',undefined,t)}catch{}}
-export async function signIn(email:string,password:string){setAuth(await request('/auth/v1/token?grant_type=password','POST',{email,password}));await loadUser();return {token:await access(),user:currentUser};}
+let restoring: Promise<{token:string;user:ChemUser}|null> | undefined;
+export function restoreEmailSession(){
+ return restoring ??= restore().finally(()=>{restoring=undefined});
+}
+async function restore(){
+ const hash=new URLSearchParams(location.hash.slice(1));
+ let prior:Session|null=null;
+ try {
+   if(hash.get('access_token') && hash.get('refresh_token')){
+     prior=setAuth({access_token:hash.get('access_token')!,refresh_token:hash.get('refresh_token')!,expires_in:Number(hash.get('expires_in')||3600)});
+     history.replaceState(history.state,'',location.pathname+location.search);
+   } else {
+     const saved=sessionStorage.getItem(storageKey);
+     if(!saved)return null;
+     prior=setAuth(JSON.parse(saved));
+   }
+   const user=await loadUser();
+   return {token:await access(),user};
+ } catch {
+   if(session===prior)clearAuth();
+   return null;
+ }
+}
+export async function logoutChem(){
+ const token=session?.access_token;
+ clearAuth();
+ if(token)try{await request('/auth/v1/logout?scope=local','POST',undefined,token)}catch{}
+}
+async function completeLogin(result: Session){
+ const prior=setAuth(result);
+ currentUser=null;
+ try {
+   const user=await loadUser();
+   return {token:await access(),user};
+ } catch(error){
+   if(session===prior)clearAuth();
+   throw error;
+ }
+}
+export async function signIn(email:string,password:string){
+ return completeLogin(await request('/auth/v1/token?grant_type=password','POST',{email:email.trim().toLowerCase(),password}));
+}
 export async function verifySignupCode(email:string,code:string){
- const token=code.trim();if(!/^\d{6,8}$/.test(token))throw Error('Поштадағы 6–8 таңбалы кодты енгізіңіз.');
+ const token=code.replace(/\s/g,'');if(!/^\d{6,8}$/.test(token))throw Error('Поштадағы 6–8 таңбалы кодты енгізіңіз.');
  const result=await request('/auth/v1/verify','POST',{email:email.trim().toLowerCase(),token,type:'email'});
  if(!result?.access_token||!result?.refresh_token)throw Error('Растау сессиясы алынбады. Жүйеге қайта кіріңіз.');
- setAuth(result);await loadUser();return {token:await access(),user:currentUser!};
+ return completeLogin(result);
 }
 export async function resendSignupCode(email:string){
  await request('/auth/v1/resend','POST',{type:'signup',email:email.trim().toLowerCase()});
@@ -52,7 +107,7 @@ export async function signUp(body:any,teacher:boolean){
  const redirect=location.origin+location.pathname;
  const data=await request('/auth/v1/signup?redirect_to='+eq(redirect),'POST',{email,password,data:{full_name:fullName,preferred_language:'kk',grade:teacher?null:body.grade,requested_role:teacher?'teacher':'student',school:teacher?school:''}});
  if(!data?.access_token)return {token:null,user:null,confirmationRequired:true};
- setAuth(data);await loadUser();return {token:await access(),user:currentUser,confirmationRequired:false};
+ return {...await completeLogin(data),confirmationRequired:false};
 }
 const mapClass=(c:any)=>({id:c.id,nameKk:c.class_name,grade:c.grade,joinCode:c.join_code});
 const mapAssignment=(a:any)=>({id:a.id,classId:a.class_id,titleKk:a.title,moduleType:a.module_type,dueDate:a.due_at||'',instructionsKk:a.instructions,createdAt:a.created_at});
@@ -69,6 +124,7 @@ export function installChem81Api(){window.fetch=async(input,init)=>{const addres
  if(path==='/api/auth/login')return json(await signIn(b.email,b.password));
  if(path==='/api/auth/register'||path==='/api/auth/bootstrap-teacher'){const result=await signUp(b,path.endsWith('bootstrap-teacher'));return result.confirmationRequired?json({error:'Поштаңызды тексеріңіз. Растау сілтемесін ашқан соң жүйеге кіріңіз.'},400):json(result);}
  const u=currentUser||await loadUser();if(path==='/api/auth/me')return json({user:u});
+ if(path.startsWith('/api/student/')&&u.role!=='student')return json({error:'Оқушы рұқсаты қажет.'},403);
  if(path.startsWith('/api/teacher/')&&u.role!=='teacher')return json({error:'Мұғалім рұқсаты қажет.'},403);
  if(path==='/api/teacher/overview')return json(await overview());
  if(path==='/api/teacher/classes'){const c=(await db('classes','select=*','POST',{teacher_id:u.id,class_name:String(b.nameKk||'').trim(),grade:b.grade},'return=representation'))[0];return json({classroom:mapClass(c)},201);}

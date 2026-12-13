@@ -122,8 +122,8 @@ export function LabWorkbench3D({ snapshot, onSelect3DTarget }: LabWorkbench3DPro
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    const w = Math.max(container.clientWidth, 320);
-    const h = Math.max(container.clientHeight, 320);
+    const w = Math.max(container.clientWidth, 1);
+    const h = Math.max(container.clientHeight, 1);
     renderer.setSize(w, h);
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -1090,13 +1090,15 @@ export function LabWorkbench3D({ snapshot, onSelect3DTarget }: LabWorkbench3DPro
 
     const handleResize = () => {
       if (!container) return;
-      const rw = Math.max(container.clientWidth, 320);
-      const rh = Math.max(container.clientHeight, 320);
+      const rw = Math.max(container.clientWidth, 1);
+      const rh = Math.max(container.clientHeight, 1);
       camera.aspect = rw / rh;
       camera.updateProjectionMatrix();
       renderer.setSize(rw, rh);
     };
-    window.addEventListener('resize', handleResize);
+    const sizeObserver = new ResizeObserver(handleResize);
+    sizeObserver.observe(container);
+    handleResize();
 
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
@@ -1187,7 +1189,7 @@ export function LabWorkbench3D({ snapshot, onSelect3DTarget }: LabWorkbench3DPro
       disposed = true;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
-      window.removeEventListener('resize', handleResize);
+      sizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
       renderer.domElement.removeEventListener('click', handleClick);
       controls.dispose();

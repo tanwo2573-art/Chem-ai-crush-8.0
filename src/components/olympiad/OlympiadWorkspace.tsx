@@ -65,20 +65,17 @@ export function OlympiadWorkspace({ authToken }: OlympiadWorkspaceProps) {
     return () => clearInterval(timer);
   }, [r1Mode, isSubmitted]);
 
+  const practicePool = [...new Map(OLYMPIAD_PROBLEMS
+    .filter(p => p.grade === selectedGrade)
+    .map(p => [p.statementKk.trim().replace(/\s+/g, ' '), p])).values()];
+
   const startPracticeExam = (count: 30 | 40, duration: number) => {
-    // Gather matching grade problems or fallback/shuffle to reach count
-    const base = OLYMPIAD_PROBLEMS.filter((p) => selectedGrade ? p.grade === selectedGrade : true);
-    // If we need 30 or 40 distinct questions, we can repeat/extend or generate unique generated copies if pool is smaller
-    const examList: OlympiadProblem[] = [];
-    for (let i = 0; i < count; i++) {
-      const src = base[i % base.length];
-      examList.push({
-        ...src,
-        id: `${src.id}-exam-${i}`,
-        titleKk: `${src.titleKk} (Вариант #${i + 1})`,
-      });
+    const pool = [...practicePool];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    setCurrentExamQuestions(examList);
+    setCurrentExamQuestions(pool.slice(0, count));
     setCurrentIndex(0);
     setSelectedOptions({});
     setNumericInputs({});
@@ -89,9 +86,10 @@ export function OlympiadWorkspace({ authToken }: OlympiadWorkspaceProps) {
     setR1Mode('practice');
   };
 
+  const levelPool = practicePool.filter(p => p.level === selectedLevel);
   const startOfficialSimulation = () => {
-    const base = OLYMPIAD_PROBLEMS.filter((p) => selectedGrade && selectedLevel ? p.grade === selectedGrade && p.level === selectedLevel : true);
-    setCurrentExamQuestions(base.length > 0 ? base : OLYMPIAD_PROBLEMS.slice(0, 10));
+    if (!levelPool.length) return;
+    setCurrentExamQuestions(levelPool);
     setCurrentIndex(0);
     setSelectedOptions({});
     setNumericInputs({});
@@ -124,7 +122,7 @@ export function OlympiadWorkspace({ authToken }: OlympiadWorkspaceProps) {
               Сыныпты таңдаңыз
             </h1>
             <p className="text-sm sm:text-base text-[#5B4D7A] max-w-2xl">
-              Олимпиадалық дайындықты бастау үшін сынып деңгейін таңдаңыз. 30/40 сұрақтық толық емтихан режимдері және 3D зертхана қолжетімді.
+              Олимпиадалық дайындықты бастау үшін сынып деңгейін таңдаңыз. Жеке емтихан режимдері және 3D зертхана қолжетімді.
             </p>
           </div>
           <div className="bg-[#FAF9FE] border border-[#E5DDF7] rounded-2xl p-4 flex items-center gap-3 shrink-0">
@@ -467,7 +465,7 @@ export function OlympiadWorkspace({ authToken }: OlympiadWorkspaceProps) {
             I ТУР — Теориялық дайындық және емтихан режимдері
           </h1>
           <p className="text-sm text-[#5B4D7A]">
-            Ресми Daryn.kz симуляциясын немесе 30/40 сұрақтық жеке практикалық емтиханды таңдаңыз.
+            Ресми Daryn.kz симуляциясын немесе жеке практикалық емтиханды таңдаңыз.
           </p>
         </div>
 
@@ -501,15 +499,15 @@ export function OlympiadWorkspace({ authToken }: OlympiadWorkspaceProps) {
           </div>
           <div className="space-y-1.5">
             <h2 className="font-display text-xl font-bold text-[#170F2B]">
-              1. Офицалды Daryn.kz симуляциясы
+              1. Daryn.kz форматындағы жаттығу
             </h2>
             <p className="text-xs sm:text-sm text-[#5B4D7A] leading-relaxed">
-              Таңдалған сынып пен деңгейдің ресми сұрақ саны мен 120 минуттық емтихан құрылымы.
+              Таңдалған сынып пен деңгей бойынша {levelPool.length} тапсырма · 120 минут.
             </p>
           </div>
           <button
             type="button"
-            onClick={startOfficialSimulation}
+            disabled={!levelPool.length} onClick={startOfficialSimulation}
             className="w-full py-3 rounded-xl bg-[#4C1D95] text-white text-xs sm:text-sm font-semibold hover:bg-[#3B1578] cursor-pointer shadow-md flex items-center justify-center gap-2"
           >
             <Play className="w-4 h-4 fill-white" />
@@ -527,26 +525,26 @@ export function OlympiadWorkspace({ authToken }: OlympiadWorkspaceProps) {
           </div>
           <div className="space-y-1.5">
             <h2 className="font-display text-xl font-bold text-[#170F2B]">
-              2. Платформа практикалық емтиханы (30 немесе 40 сұрақ)
+              2. Платформа практикалық емтиханы
             </h2>
             <p className="text-xs sm:text-sm text-[#5B4D7A] leading-relaxed">
-              Толық 30 немесе 40 нақты олимпиадалық сұрақ, 80/120 минуттық таймер және автоматты бағалау жүйесі.
+              {practicePool.length} бірегей олимпиадалық тапсырма, 80/120 минуттық таймер және автоматты бағалау жүйесі.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3 pt-2">
             <button
               type="button"
-              onClick={() => startPracticeExam(30, 80)}
+              disabled={!practicePool.length} onClick={() => startPracticeExam(30, 80)}
               className="py-2.5 rounded-xl border border-[#0891B2] bg-[#FAF9FE] text-xs font-semibold text-[#0891B2] hover:bg-[#0891B2] hover:text-white cursor-pointer transition-colors"
             >
-              30 Сұрақ (80 мин)
+              {Math.min(30, practicePool.length)} Сұрақ (80 мин)
             </button>
             <button
               type="button"
-              onClick={() => startPracticeExam(40, 120)}
+              disabled={!practicePool.length} onClick={() => startPracticeExam(40, 120)}
               className="py-2.5 rounded-xl bg-[#0891B2] text-white text-xs font-semibold hover:bg-[#0e7490] cursor-pointer shadow-md"
             >
-              40 Сұрақ (120 мин)
+              {Math.min(40, practicePool.length)} Сұрақ (120 мин)
             </button>
           </div>
         </div>
