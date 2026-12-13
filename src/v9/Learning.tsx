@@ -486,6 +486,7 @@ function Practice({ lang, canSave }: { lang: number; canSave: boolean }) {
 }
 const Science = lazy(() => import("./Science"));
 const Phase3 = lazy(() => import("./Phase3"));
+const Classroom = lazy(() => import("../v10/Classroom"));
 export default function Learning() {
   const [tool, openTool] = useState("");
   const { user } = useAuth();
@@ -541,6 +542,8 @@ export default function Learning() {
           ["tutor", "Tutor"],
           ["universe", "CHEM UNIVERSE"],
           ["offline", "CHEM OFFLINE"],
+          ["library", "CHEM LIBRARY"], ["detective", "CHEM DETECTIVE"], ["stem", "CHEM STEM"], ["career", "CHEM CAREER"], ["adaptive", "CHEM ADAPTIVE"],
+          ...(user?.role === "teacher" ? [["smart", "CHEM SMART CLASS"]] : []),
           ...(user?.role === "teacher" ? [["studio", "STUDIO PRO"]] : []),
         ].map(([id, title]) => (
           <button
@@ -554,7 +557,7 @@ export default function Learning() {
       </section>
       {tool ? (
         <Suspense fallback={<p>…</p>}>
-          {["universe","offline","studio"].includes(tool) ? <Phase3 tab={tool} lang={lang} key={tool+":"+ (user?.id ?? "guest")} /> : <Science tab={tool} lang={lang} />}
+          {["smart","library","detective","stem","career","adaptive"].includes(tool) ? <Classroom tab={tool} lang={lang} key={tool+":"+(user?.id??"guest")} /> : ["universe","offline","studio"].includes(tool) ? <Phase3 tab={tool} lang={lang} key={tool+":"+ (user?.id ?? "guest")} /> : <Science tab={tool} lang={lang} />}
         </Suspense>
       ) : live ? (
         user ? (
