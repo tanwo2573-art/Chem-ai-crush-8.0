@@ -485,6 +485,7 @@ function Practice({ lang, canSave }: { lang: number; canSave: boolean }) {
   );
 }
 const Science = lazy(() => import("./Science"));
+const Phase3 = lazy(() => import("./Phase3"));
 export default function Learning() {
   const [tool, openTool] = useState("");
   const { user } = useAuth();
@@ -538,6 +539,9 @@ export default function Learning() {
           ["molecule", "Molecule 3D"],
           ["reaction", "Reaction Engine"],
           ["tutor", "Tutor"],
+          ["universe", "CHEM UNIVERSE"],
+          ["offline", "CHEM OFFLINE"],
+          ...(user?.role === "teacher" ? [["studio", "STUDIO PRO"]] : []),
         ].map(([id, title]) => (
           <button
             key={id}
@@ -550,7 +554,7 @@ export default function Learning() {
       </section>
       {tool ? (
         <Suspense fallback={<p>…</p>}>
-          <Science tab={tool} lang={lang} />
+          {["universe","offline","studio"].includes(tool) ? <Phase3 tab={tool} lang={lang} key={tool+":"+ (user?.id ?? "guest")} /> : <Science tab={tool} lang={lang} />}
         </Suspense>
       ) : live ? (
         user ? (
