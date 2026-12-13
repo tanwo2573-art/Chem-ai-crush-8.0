@@ -1,8 +1,9 @@
-/* © 2026 CHEM AI CRUSH 8.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған. */
+/* © 2026 CHEM AI CRUSH 10.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған. */
 
 import { Bell, Menu, Search, User, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
+import { LEARNING_MODULES } from '../data/learningModules';
 
 export type ActiveRoute =
   | 'overview'
@@ -41,8 +42,8 @@ export function Navbar({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [search,setSearch] = useState<string|null>(null);
-  const modules: [ActiveRoute,string][] = [
-    ['learning','CHEM PISA · CHEM ID · Analytics · CHEM LIVE'],
+  const modules: [ActiveRoute,string,string?][] = [
+    ...LEARNING_MODULES.map((m):[ActiveRoute,string,string]=>['learning',m.name+' · '+m.title,m.id]),
     ['lab360','Виртуалды 3D зертхана'], ['constructor','Атом конструкторы'],
     ['periodic','Периодтық кесте'], ['academy','Химия академиясы'],
     ['calculators','Калькуляторлар'], ['unt','ҰБТ-2026'], ['olympiad','Олимпиада'],
@@ -60,13 +61,13 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-[#E5DDF7]">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-1 sm:gap-4">
-        {/* LEFT: CHEM AI CRUSH 8.0 logo */}
+        {/* LEFT: CHEM AI CRUSH 10.0 logo */}
         <button
           type="button"
           onClick={() => handleLink('overview')}
           className="font-display text-xs sm:text-base xl:text-lg font-extrabold tracking-tight text-[#2E1065] hover:text-[#4C1D95] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
-          CHEM AI CRUSH 8.0
+          CHEM AI CRUSH 10.0
         </button>
 
         {/* CENTER: Басты бет | Платформа туралы | Қолдау | Автор туралы */}
@@ -164,12 +165,12 @@ export function Navbar({
 
       {search!==null && <div className="max-w-xl mx-auto p-3 max-h-[65vh] overflow-y-auto" onKeyDown={e=>{if(e.key==='Escape')setSearch(null)}}>
         <input autoFocus type="search" aria-label="Модульді іздеу" placeholder="Модульді іздеу" className="w-full rounded-lg border p-2" value={search} onChange={e=>setSearch(e.target.value)}/>
-        {matches.map(([route,label])=><button key={route} className="block w-full text-left p-2 text-sm hover:bg-[#F4F1FC]" onClick={()=>handleLink(route)}>{label}</button>)}
+        {matches.map(([route,label,module])=><button key={module??route} className="block w-full text-left p-2 text-sm hover:bg-[#F4F1FC]" onClick={()=>handleLink(route,module)}>{label}</button>)}
         {!matches.length && <p role="status">Модуль табылмады</p>}
       </div>}
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="xl:hidden border-t border-[#E5DDF7] bg-white px-4 py-3 space-y-1.5">
+        <div className="xl:hidden max-h-[75vh] overflow-y-auto border-t border-[#E5DDF7] bg-white px-4 py-3 space-y-1.5">
           <button
             type="button"
             onClick={() => handleLink('overview')}
@@ -198,6 +199,8 @@ export function Navbar({
           >
             Автор туралы
           </button>
+          <p className="px-3 pt-2 font-bold text-xs text-[#6D28D9]">CHEM 10.0 · Оқу модульдері</p>
+          {LEARNING_MODULES.map(m=><button key={m.id} type="button" className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-[#2E1065] hover:bg-[#F4F1FC]" onClick={()=>handleLink('learning',m.id)}>{m.emoji} {m.name} · {m.title}</button>)}
           <button
             type="button"
             onClick={() => {
