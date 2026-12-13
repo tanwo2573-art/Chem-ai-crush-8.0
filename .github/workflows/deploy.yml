@@ -2,7 +2,7 @@ name: Deploy CHEM AI CRUSH
 
 on:
   push:
-    branches: [main, feature/chem9-phase3-continuation]
+    branches: [main, 'feature/chem10-*', feature/chem9-phase3-continuation]
   workflow_dispatch:
 
 permissions:

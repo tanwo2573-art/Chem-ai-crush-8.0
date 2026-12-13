@@ -15,7 +15,7 @@
 | Parent | Not started |
 | Community | Not started |
 
-Statuses describe the 9.0 additions only. Production is still the previous release.
+Statuses describe the 9.0 additions only. 9.0 beta was deployed at eb2f61a; hosted migration and real-account verification remain pending.
 
 The 9.0 trial entry offers bilingual practice, personal best scores, a device-local goal and class reporting with module, learner and date filters. 15 practice contexts have numeric scoring only. No certificates, open grading, complete analytics or formal review yet. Academy source text remains Kazakh.
 
@@ -25,3 +25,6 @@ Science branch adds 13 illustrative neutral structures (H, C, N, O), editable bo
 
 
 Phase 3 draft: 12 worlds link 36 existing Academy lessons with page-local quiz progress; portable HTML offers public offline theory and self-check, not PWA or server sync; Studio offers five editable document drafts with a 5E table, DOCX and browser print/PDF. Full browser/build tests, formal content review, all export formats and richer 3D assets remain pending. No production database changes.
+
+
+10.0 incremental classroom update: see ROADMAP_10_0.md. Six new local-first modules; no database changes. CI required before publication.
