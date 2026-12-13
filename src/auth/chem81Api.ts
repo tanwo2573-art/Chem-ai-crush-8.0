@@ -138,3 +138,16 @@ export function installChem81Api(){window.fetch=async(input,init)=>{const addres
  if(path.startsWith('/api/progress/'))return json(await saveProgress(path.split('/').pop()!,b));
  return json({error:'Маршрут табылмады'},404);
  }catch(e){return json({error:e instanceof Error?e.message:'Сервермен байланыс қатесі.'},400)}};}
+
+// Public project configuration. Access tokens are refreshed through the existing session.
+export async function watchRoom(room:string, refresh:()=>void){
+ const {RealtimeClient}=await import('@supabase/realtime-js');
+ const client=new RealtimeClient(BASE.replace('https:', 'wss:')+'/realtime/v1',{
+   params:{apikey:KEY},accessToken:access
+ });
+ await client.setAuth();
+ client.channel('chem9-'+room).on('postgres_changes',{
+   event:'UPDATE',schema:'public',table:'chem9_signal',filter:'room=eq.'+room
+ },refresh).subscribe();
+ return ()=>{void client.removeAllChannels().finally(()=>client.disconnect())};
+}

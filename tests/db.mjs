@@ -3,7 +3,13 @@ import {readFile} from 'node:fs/promises';
 export const uid=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 export async function database(file){
  const db=new PGlite();
- await db.exec(`create role anon; create role authenticated;
+ await db.exec(fixture);
+ await db.exec(await readFile('supabase/migrations/'+file,'utf8'));
+ const as=async(n)=>db.exec(`set role authenticated; set test.actor='${uid(n)}';`);
+ return {db,as};
+}
+
+export const fixture=`create role anon; create role authenticated;
  create schema auth;
  create function auth.uid() returns uuid language sql stable as $$select current_setting('test.actor')::uuid$$;
  grant usage on schema auth to authenticated;
@@ -15,8 +21,4 @@ export async function database(file){
  case when i in (1,2) then 'teacher' else 'student' end from generate_series(1,45) i;
  insert into classes values('${uid(101)}','${uid(1)}'),('${uid(102)}','${uid(2)}');
  insert into class_students values('${uid(101)}','${uid(3)}','approved'),('${uid(102)}','${uid(4)}','approved'),
- ('${uid(101)}','${uid(4)}','pending');`);
- await db.exec(await readFile('supabase/migrations/'+file,'utf8'));
- const as=async(n)=>db.exec(`set role authenticated; set test.actor='${uid(n)}';`);
- return {db,as};
-}
+ ('${uid(101)}','${uid(4)}','pending');`;

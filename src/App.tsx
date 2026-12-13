@@ -30,6 +30,7 @@ function AppShell() {
   const [route, setRoute] = useState<ActiveRoute>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
+      if (/^[0-9]{6}$/.test(params.get('live')??'')) return 'learning';
       if (params.get('autostart') === '1') {
         return 'constructor';
       }

@@ -317,7 +317,7 @@ export function OverviewHub({
       </section>
 
       <button onClick={()=>onNavigate('learning')} className="w-full p-4 rounded-2xl text-left font-bold text-white bg-gradient-to-r from-violet-900 to-teal-700">
-        CHEMI · 9.0 сынақ бөлімі　 /　 CHEM PISA · CHEM ID · Analytics →
+        CHEMI · 9.0 сынақ бөлімі　 /　 CHEM PISA · CHEM ID · Analytics · CHEM LIVE →
       </button>
       {/* 3 & 4. EIGHT EDUCATIONAL MODULE CARDS (4×2 Grid) + NEWS SIDEBAR (Right on desktop) */}
       <section id="systems-directory" aria-label="Білім беру модульдері мен жаңалықтар" className="scroll-mt-20 space-y-3">

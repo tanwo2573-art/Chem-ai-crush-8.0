@@ -20,6 +20,8 @@ with sync_playwright() as pw:
         assert '1/1' in page.locator('.chem9 [role=status]').inner_text()
     page.get_by_text('Русский',exact=True).click()
     assert 'Проверить' in page.locator('.chem9').inner_text()
+    page.goto('http://localhost:4181/Chem-ai-crush-8.0/?live=123456')
+    page.get_by_text('Жеке кабинетке кіріп',exact=False).wait_for()
     assert not errors,errors
     print('PISA: 5/5, locale ok')
     browser.close()
