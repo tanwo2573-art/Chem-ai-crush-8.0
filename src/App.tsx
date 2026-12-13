@@ -33,6 +33,7 @@ function AppShell() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (/^[0-9]{6}$/.test(params.get('live')??'') || learningModule(params.get('module'))) return 'learning';
+      if (params.has('quest')) return 'quest';
       if (params.get('autostart') === '1') {
         return 'constructor';
       }

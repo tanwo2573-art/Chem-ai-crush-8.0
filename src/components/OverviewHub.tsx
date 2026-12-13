@@ -139,12 +139,12 @@ export function OverviewHub({
       key: 'chem-quest',
       code: 'CHEM QUEST',
       titleKk: 'Ойын миссиялары',
-      descriptionKk: 'Химиялық білімді қызықты миссиялар мен командалық лигалар арқылы бекіту.',
-      statusLabelKk: 'Әзірлену үстінде',
-      isActive: false,
+      descriptionKk: '11 түрлі ойын механикасы, кездейсоқ ойын және 7–11 сынып тақырыптары.',
+      statusLabelKk: 'Ойындар қолжетімді',
+      isActive: true,
       icon: <Gamepad2 className="w-6 h-6 text-[#6B5B8D]" />,
       accentBg: 'bg-[#FAF9FE] border-[#E5DDF7]',
-      onClick: () => onInspectSystem('chem-quest'),
+      onClick: () => onNavigate('quest'),
     },
   ];
 

@@ -34,3 +34,6 @@ Phase 3 draft: 12 worlds link 36 existing Academy lessons with page-local quiz p
 
 
 SMART CLASS cinematic increment: original illustrated SVG CHEMI, themed mission map, 10 navigable timed stages, projector view, name-based team allocation, previous-topic quiz, filmstrip theory, group storyboard, matching, individual quiz, reflection and manual 3+2+5 CSV. A complete authored initial calcium/II-group lesson includes five theory frames, three differentiated groups, qualitative limewater model and contextual two-part calculation. Other lessons use Academy-derived draft templates and explicitly lack authored PISA/lab where absent; teacher can add context/question/key. Not a claim of 229 bespoke lessons or video/3D rendered films. Local state only; no production database changes. Browser visual verification pending.
+
+
+CHEM QUEST rebuild: replaces repeated sodium question generator with selected Academy content, 11 local game mechanics plus random selection, all 229 module choices, cartoon SVG/CSS design, real share URL and projector mode. No AI generation, cloud results, online battle, QR or standalone game export in this increment; CSS 3D room is not a laboratory simulator. Browser tests pending; preserve database.
