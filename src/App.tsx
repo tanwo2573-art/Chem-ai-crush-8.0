@@ -1,6 +1,6 @@
 /* © 2026 CHEM AI CRUSH 8.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған. */
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { Chem81AccessPanel } from './auth/Chem81AccessPanel';
 import { Chem81AssessmentPanel } from './auth/Chem81AssessmentPanel';
@@ -21,6 +21,8 @@ import { ChemQuestWorkspace } from './components/quest/ChemQuestWorkspace';
 import { AuthorProfilePage } from './components/AuthorProfilePage';
 import { CopyrightPolicyPage } from './components/CopyrightPolicyPage';
 import { PLATFORM_SYSTEMS, type SystemId } from './data/platformSystems';
+
+const Learning = lazy(()=>import('./v9/Learning'));
 
 function AppShell() {
   const { token, user } = useAuth();
@@ -77,6 +79,7 @@ function AppShell() {
       <Navbar activeRoute={route} onNavigate={handleNavigate} onOpenAuthModal={() => handleNavigate('teacher')} />
 
       <main className="flex-1">
+        {route==='learning' && <Suspense fallback={<p role="status">Жүктелуде…</p>}><Learning/></Suspense>}
         {route === 'overview' && (
           <OverviewHub
             onOpenConstructor={handleOpenConstructor}
