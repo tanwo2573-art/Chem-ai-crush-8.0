@@ -1,626 +1,69 @@
-/* © 2026 CHEM AI CRUSH 8.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған. */
-
-import React, { useState, useEffect } from 'react';
-import { Award, CheckCircle2, ChevronRight, Clock, Download, Gamepad2, Play, QrCode, RefreshCw, Share2, Sparkles, Trophy, Volume2, VolumeX, Zap, X } from 'lucide-react';
-
-interface ChemQuestWorkspaceProps {
-  authToken: string | null;
-  onBackToOverview: () => void;
+import {useEffect,useMemo,useState,useRef} from 'react';
+import {ACADEMY_LESSONS,type AcademyLesson} from '../../data/academyLessons';
+import {modes,shuffle,lessonBank,pickMode,choices,letterTiles,codeCorrect,memoryDeck,isMatch,rotateChoice,marketStep,mazeBoard,nextWheel,answerPoints} from './questEngine.mjs';
+import './quest.css';
+type Pair={term:string;definition:string};
+type Q={promptKk:string;optionsKk:string[];correctIndex:number;explanationKk:string};
+type Tile={c:string;i:number};
+type Card={id:string;pair:number;text:string;kind:string};
+export type GameType='detective'|'escape'|'millionaire'|'monopoly'|'matching'|'maze'|'space'|'battle'|'wheel'|'treasure'|'quest3d'|'random';
+export const GAME_TYPES_KK=Object.fromEntries(modes.map(m=>[m[0],{titleKk:m[1],descKk:m[2],icon:m[3]}])) as Record<GameType,{titleKk:string;descKk:string;icon:string}>;
+export interface QuestQuestion extends Q {id:string}
+interface ChemQuestWorkspaceProps{authToken:string|null;onBackToOverview:()=>void}
+function Hero(){return <svg viewBox="0 0 240 200" aria-hidden="true" className="quest-mascot"><defs><radialGradient id="qOrb"><stop stopColor="#fff"/><stop offset=".4" stopColor="#a5f3fc"/><stop offset="1" stopColor="#0891b2"/></radialGradient><linearGradient id="qBody" x2=".8" y2="1"><stop stopColor="#fff"/><stop offset=".5" stopColor="#c4b5fd"/><stop offset="1" stopColor="#7048db"/></linearGradient></defs><ellipse cx="118" cy="186" rx="73" ry="9" fill="#160c35" opacity=".4"/><path d="M65 120L35 148M175 120L205 148" stroke="#a5f3fc" strokeWidth="14" strokeLinecap="round"/><rect x="81" y="110" width="78" height="66" rx="28" fill="url(#qBody)"/><ellipse cx="94" cy="174" rx="22" ry="12" fill="#8664e3"/><ellipse cx="146" cy="174" rx="22" ry="12" fill="#8664e3"/><circle cx="120" cy="140" r="17" fill="url(#qOrb)"/><rect x="38" y="30" width="164" height="95" rx="40" fill="url(#qOrb)"/><rect x="52" y="42" width="136" height="70" rx="29" fill="#211849"/><ellipse cx="91" cy="73" rx="9" ry="13" fill="#b9fff9"/><ellipse cx="149" cy="73" rx="9" ry="13" fill="#b9fff9"/><path d="M105 89Q120 103 135 89" stroke="#b9fff9" strokeWidth="5" strokeLinecap="round" fill="none"/><path d="M120 29V12" stroke="#99f6e4" strokeWidth="6"/><circle cx="120" cy="11" r="9" fill="url(#qBody)"/><circle cx="28" cy="40" r="9" fill="#c4b5fd"/><circle cx="211" cy="72" r="8" fill="#fde68a"/></svg>}
+function Game({mode,pairs,questions,minutes,onExit}:{mode:string;pairs:Pair[];questions:Q[];minutes:number;onExit:()=>void}){
+ const [round,R]=useState(0),[score,S]=useState(0),[feedback,F]=useState(''),[locked,L]=useState(false),[finished,End]=useState(false),[seconds,Sec]=useState(minutes*60),[deadline]=useState(()=>Date.now()+minutes*60000),[clues,C]=useState(0),[lifeline,Life]=useState(false),[hidden,H]=useState<number[]>([]),[selected,Sel]=useState<number|null>(null),[matches,M]=useState<number[]>([]),[flips,Flip]=useState<string[]>([]),[found,Found]=useState<string[]>([]),[capital,Cap]=useState(50),[owned,Own]=useState<number[]>([]),[playerScores,PS]=useState([0,0]),[rotation,Rot]=useState(0),[wheelAngle,WA]=useState(0),[remaining,Rem]=useState(questions.map((_,i)=>i)),[wheelIndex,WI]=useState<number|null>(null),[code,Code]=useState<Tile[]>([]);
+ const bank=useMemo(()=>shuffle(pairs),[pairs]);
+ const deck=useMemo<Card[]>(()=>memoryDeck(bank),[bank]);
+ const pairMode=['detective','escape','monopoly','maze','space','quest3d'].includes(mode);
+ const total=pairMode?bank.length:['matching','treasure'].includes(mode)?bank.length:questions.length;
+ const index=round%Math.max(1,bank.length),p=bank[index],q=questions[mode==='wheel'?(wheelIndex??0):round];
+ const opts=useMemo<number[]>(()=>bank.length?choices(bank,index):[],[bank,index]);
+ const path=useMemo<number[]>(()=>mazeBoard(index,opts),[index,opts]);
+ const tiles=useMemo<Tile[]>(()=>p?letterTiles(p.term):[],[p]);
+ const ref=useRef<HTMLDivElement>(null);const [full,Full]=useState(false);
+ useEffect(()=>{if(finished)return;const tick=()=>{const n=Math.max(0,Math.ceil((deadline-Date.now())/1000));Sec(n);if(!n)End(true)};tick();const id=setInterval(tick,250);return()=>clearInterval(id)},[deadline,finished]);
+ useEffect(()=>{if(!full)return;const prev=document.body.style.overflow;document.body.style.overflow='hidden';const key=(e:KeyboardEvent)=>{if(e.key==='Escape')Full(false)};window.addEventListener('keydown',key);return()=>{document.body.style.overflow=prev;window.removeEventListener('keydown',key)}},[full]);
+ function result(ok:boolean,explanation:string){if(locked||finished)return;L(true);F((ok?'Дұрыс! +10 ұпай. ':'Қайта ойланып көр. ')+explanation);S(old=>old+answerPoints(ok));if(mode==='battle')PS(old=>old.map((v,i)=>i===round%2?v+answerPoints(ok):v));}
+ function next(){if(mode==='wheel'){const left=remaining.filter(i=>i!==wheelIndex);Rem(left);WI(null);if(!left.length){End(true);return;}}else if(round+1>=total){End(true);return;}R(x=>x+1);L(false);F('');C(0);H([]);Code([]);Sel(null);Rot(0);}
+ function choose(i:number){if(locked)return;const ok=i===index;if(mode==='monopoly'){const out=marketStep(capital,owned,index,ok);Cap(out.balance);Own(out.owned);}result(ok,p.term+' — '+p.definition);}
+ function match(i:number){if(selected===null||matches.includes(i))return;if(i===selected){const next=[...matches,i];M(next);S(next.length*10);Sel(null);F('Дұрыс жұп!');if(next.length===bank.length)End(true)}else F('Бұл жұп сәйкес емес. Қайта таңда.');}
+ function flipCard(card:Card){if(found.includes(card.id)||flips.includes(card.id)||flips.length>=2)return;const next=[...flips,card.id];Flip(next);if(next.length===2){const a=deck.find(x=>x.id===next[0]);if(isMatch(a,card)){const f=[...found,...next];Found(f);Flip([]);S(f.length/2*10);F('Қазына табылды!');if(f.length===deck.length)End(true);}else F('Сәйкес емес. Есте сақтап, карталарды жап.');}}
+ function quiz(i:number){if(q)result(i===q.correctIndex,q.explanationKk)}
+ const title=modes.find(m=>m[0]===mode);
+ return <div ref={ref} className={'quest-game'+(full?' quest-full':'')}>
+ <div className="quest-toolbar"><button onClick={onExit}>← Ойындар</button><strong>{title?.[1]}</strong><button onClick={()=>Full(!full)}>{full?'Шығу':'⛶ Тақта режимі'}</button></div>
+ <div className="quest-stats"><span>⏱ {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</span><span>✦ {score} / {total*10}</span><span>{finished?'Финал':mode==='matching'||mode==='treasure'?'Жұптарды тап':'Миссия '+(round+1)+'/'+total}</span></div>
+ {finished?<div className="quest-result"><div className="quest-medal">🏆</div><h2>Миссия аяқталды!</h2><h3>{score} / {total*10} ұпай</h3>{mode==='battle'&&<p>1-ойыншы: {playerScores[0]} · 2-ойыншы: {playerScores[1]}</p>}<p>{seconds===0?'Уақыт аяқталды.':'Оқу ойынының қорытындысы.'} Нәтиже серверге сақталмайды.</p><button onClick={onExit}>Жаңа ойын таңдау</button></div>:<>
+ {mode==='matching'&&<><h2>Химиялық жұптарды құрастыр</h2><div className="quest-pairs"><div>{bank.map((x,i)=><button key={i} disabled={matches.includes(i)} aria-pressed={selected===i} draggable={!matches.includes(i)} onDragStart={e=>{e.dataTransfer.setData('text/plain',String(i));Sel(i)}} onClick={()=>Sel(i)}>{matches.includes(i)?'✓ ':''}{x.term}</button>)}</div><div>{bank.map((_,i)=>bank.length-1-i).map(i=><button key={i} disabled={matches.includes(i)} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();match(i)}} onClick={()=>match(i)}>{bank[i].definition}</button>)}</div></div></>}
+ {mode==='treasure'&&<><h2>Жасырын қазына карталары</h2><p>Екі картаны аш. Ұғым мен анықтамасы жұп болса, кристалл табылады.</p><div className="quest-memory">{deck.map(c=><button key={c.id} disabled={found.includes(c.id)||flips.includes(c.id)||flips.length>=2} className={found.includes(c.id)?'found':flips.includes(c.id)?'flipped':''} onClick={()=>flipCard(c)}>{found.includes(c.id)||flips.includes(c.id)?c.text:'💎'}</button>)}</div>{flips.length===2&&<button onClick={()=>{Flip([]);F('')}}>Карталарды жабу</button>}</>}
+ {mode==='detective'&&<><h2>Құпия заттың немесе ұғымның досьесі</h2><div className="quest-evidence"><div className="quest-big">🔎</div><button onClick={()=>C(1)} disabled={clues>0}>Дәлел конвертін ашу</button>{clues>0&&<p>{p.definition}</p>}<button disabled={!clues||clues>1} onClick={()=>C(2)}>Қосымша белгі</button>{clues>1&&<p>Атауының алғашқы таңбасы: {Array.from(p.term)[0]}</p>}</div>{clues>0&&<div className="quest-options">{opts.map(i=><button key={i} disabled={locked} onClick={()=>choose(i)}>{bank[i].term}</button>)}</div>}</>}
+ {mode==='escape'&&<><h2>Ғылыми құлыпты аш</h2><p>{p.definition}</p><div className="quest-lock">🔐 <div>{code.map(x=><span key={x.i}>{x.c===' '?'␣':x.c}</span>)}</div></div><div className="quest-letters">{tiles.map(x=><button key={x.i} disabled={locked||code.some(y=>y.i===x.i)} onClick={()=>Code(old=>[...old,x])}>{x.c===' '?'␣':x.c}</button>)}</div><button disabled={locked} onClick={()=>Code(old=>old.slice(0,-1))}>⌫</button><button disabled={locked||code.length!==tiles.length} onClick={()=>result(codeCorrect(p.term,code),'Құлып коды: '+p.term)}>Құлыпты тексеру</button></>}
+ {mode==='monopoly'&&<><h2>Химиялық қала</h2><p>Қор: {capital} монета · Нысандар: {owned.length}/{bank.length}. Дұрыс нысан 20 монета тұрады, ғылыми сыйақы — 35.</p><div className="quest-city">{bank.map((x,i)=><div key={i} className={owned.includes(i)?'owned':''}>{owned.includes(i)?'🏆':'🏠'}<strong>{x.term}</strong></div>)}</div><p className="quest-clue">{p.definition}</p><div className="quest-options">{opts.map(i=><button key={i} disabled={locked||capital<20} onClick={()=>choose(i)}>Сатып алу: {bank[i].term}</button>)}</div>{capital<20&&!locked&&<button onClick={()=>End(true)}>Қор таусылды · аяқтау</button>}</>}
+ {mode==='maze'&&<><h2>Ғылыми лабиринт</h2><p className="quest-clue">{p.definition}</p><div className="quest-maze"><div className="quest-avatar">🤖</div><div className="quest-path">{path.map(i=><button key={i} disabled={locked} onClick={()=>choose(i)}><span>🚪</span>{bank[i].term}</button>)}</div><div className="quest-exit">{locked&&feedback.startsWith('Дұрыс')?'🔓 Қақпа ашылды':'🏁 Шығу'}</div></div></>}
+ {mode==='space'&&<><h2>Ғарыш кемесінің жүк станциясы</h2><div className="quest-space"><div className="quest-rocket" style={{transform:'translateY(-'+Math.min(60,score/2)+'px)'}}>🚀</div><progress max={total*10} value={score}/><p>Жүк энергиясы: {score}/{total*10}</p></div><p className="quest-clue">Қажетті жүк: {p.definition}</p><div className="quest-options">{opts.map(i=><button key={i} disabled={locked} onClick={()=>choose(i)}>📦 {bank[i].term}</button>)}</div></>}
+ {mode==='quest3d'&&<><h2>3D зерттеу бөлмесі</h2><p>Текшелерді бұрып, сипаттамаға сәйкес ұғымды таңда. Бұл CSS кеңістіктік модель, тәжірибе симуляторы емес.</p><p className="quest-clue">{p.definition}</p><div className="quest-cube-room"><div className="quest-cube-track">{rotateChoice(opts,rotation).map((i,n)=><button key={i} className="quest-cube" style={{transform:'rotateY('+((n-1)*13)+'deg) translateY('+(n%2*8)+'px)'}} disabled={locked} onClick={()=>choose(i)}>{bank[i].term}</button>)}</div></div><button disabled={locked} onClick={()=>Rot(x=>x-1)}>↶ Солға</button><button disabled={locked} onClick={()=>Rot(x=>x+1)}>Оңға ↷</button></>}
+ {mode==='millionaire'&&<><h2>Білім баспалдағы</h2><div className="quest-ladder">{questions.map((_,i)=><span className={i<round?'passed':i===round?'active':''} key={i}>{i+1} · {(i+1)*10}</span>)}</div><button disabled={locked||lifeline} onClick={()=>{Life(true);H(q.optionsKk.map((_,i)=>i).filter(i=>i!==q.correctIndex).slice(0,2))}}>50/50 · {lifeline?'қолданылды':'көмек'}</button></>}
+ {mode==='battle'&&<><h2>Екі ойыншының білім сайысы</h2><div className="quest-duel">{playerScores.map((s,i)=><div key={i} className={round%2===i?'active':''}><span>{i===0?'🟣':'🔵'}</span><b>{i+1}-ойыншы</b><strong>{s}</strong></div>)}</div><p>Кезек: {round%2+1}-ойыншы</p></>}
+ {mode==='wheel'&&<><h2>Тапсырма дөңгелегі</h2><div className="quest-wheel" style={{transform:'rotate('+wheelAngle+'deg)'}}>🎯</div><button disabled={wheelIndex!==null} onClick={()=>{const n=nextWheel(remaining);if(n!==null){WA(x=>x+720+(n+1)*39);WI(n);}}}>Дөңгелекті айналдыру</button>{wheelIndex!==null&&<p>Таңдалған тапсырма №{wheelIndex+1}</p>}</>}
+ {(['millionaire','battle'].includes(mode)||mode==='wheel'&&wheelIndex!==null)&&q&&<><h3 className="quest-clue">{q.promptKk}</h3><div className="quest-options">{q.optionsKk.map((o,i)=>!hidden.includes(i)&&<button key={i} disabled={locked} onClick={()=>quiz(i)}>{o}</button>)}</div></>}
+ {feedback&&<p className="quest-feedback" role="status">{feedback}</p>}{locked&&<button className="quest-primary" onClick={next}>{round+1===total?'Нәтижені көру':'Келесі миссия →'}</button>}
+ </>}
+ </div>
 }
-
-export type GameType =
-  | 'detective'
-  | 'escape'
-  | 'millionaire'
-  | 'monopoly'
-  | 'matching'
-  | 'maze'
-  | 'space'
-  | 'battle'
-  | 'wheel'
-  | 'treasure'
-  | 'quest3d'
-  | 'random';
-
-export const GAME_TYPES_KK: Record<GameType, { titleKk: string; descKk: string; icon: string }> = {
-  detective: { titleKk: 'Химиялық детектив', descKk: 'Қылмыс орнындағы химикаттарды тауып, логикалық жұмбақтарды шешіңіз', icon: '🕵️‍♂️' },
-  escape: { titleKk: 'Escape Room (Зертханадан шығу)', descKk: 'Құлыпталған зертханадан шығу үшін химиялық кодтар мен пазлдарды шешіңіз', icon: '🚪' },
-  millionaire: { titleKk: 'Миллион кімге бұйырады?', descKk: 'Классикалық интеллектуалды викторина: 15 сұрақ, 3 көмек түрі', icon: '💰' },
-  monopoly: { titleKk: 'Химиялық монополия', descKk: 'Элементтер мен қосылыстар картасын сатып алып, капитал жинаңыз', icon: '🏙️' },
-  matching: { titleKk: 'Сәйкестендіру', descKk: 'Формулаларды, атауларды және қасиеттерді жылдам жұптаңыз', icon: '🔗' },
-  maze: { titleKk: 'Формулалар лабиринті', descKk: 'Дұрыс реакция жолымен жүріп, тұзақтардан қашыңыз', icon: '🌀' },
-  space: { titleKk: 'Ғарыштық миссия', descKk: 'Зымыран отыны мен элементтерді жинап, Марсқа жету', icon: '🚀' },
-  battle: { titleKk: 'Химиялық шайқас', descKk: 'Қарсыласпен есеп шығару және формула құру жарысы', icon: '⚔️' },
-  wheel: { titleKk: 'Айналмалы дөңгелек', descKk: 'Сәттілік дөңгелегін айналдырып, химиялық сұрақтарға жауап беріңіз', icon: '🎡' },
-  treasure: { titleKk: 'Қазына іздеу', descKk: 'Көне карта бойынша элементтер аралынан алтын сандықты табу', icon: '🏴‍☠️' },
-  quest3d: { titleKk: '3D химиялық квест', descKk: 'Виртуалды 3D зертханадағы интерактивті миссиялар', icon: '🧪' },
-  random: { titleKk: 'Кездейсоқ ойын', descKk: 'Жоғарыдағы режимдерден кездейсоқ таңдалған динамикалық квест', icon: '🎲' },
-};
-
-export interface QuestQuestion {
-  id: string;
-  promptKk: string;
-  optionsKk: string[];
-  correctIndex: number;
-  explanationKk: string;
-}
-
-export function ChemQuestWorkspace({ authToken, onBackToOverview }: ChemQuestWorkspaceProps) {
-  // 1. Teacher Input Form State
-  const [grade, setGrade] = useState<number>(7);
-  const [topic, setTopic] = useState<string>('Атом құрылысы');
-  const [learningObjectiveCode, setLearningObjectiveCode] = useState<string>('7.2.1.2');
-  const [learningObjectiveText, setLearningObjectiveText] = useState<string>('Атом құрамындағы протон, нейтрон және электрондарды анықтау');
-  const [gameType, setGameType] = useState<GameType>('detective');
-  const [questionCount, setQuestionCount] = useState<number>(10);
-  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
-  const [workMode, setWorkMode] = useState<'individual' | 'pair' | 'group'>('individual');
-  const [durationMins, setDurationMins] = useState<number>(15);
-  const [language, setLanguage] = useState<'kk' | 'ru'>('kk');
-
-  // Runtime Game States
-  const [gameState, setGameState] = useState<'config' | 'preview' | 'playing' | 'result'>('config');
-  const [generatedQuestions, setGeneratedQuestions] = useState<QuestQuestion[]>([]);
-  const [currentIdx, setCurrentIdx] = useState<number>(0);
-  const [score, setScore] = useState<number>(0);
-  const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
-  const [isAnswerChecked, setIsAnswerChecked] = useState<boolean>(false);
-  const [timerSecs, setTimerSecs] = useState<number>(900);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-
-  // Modals / Teacher Controls
-  const [showShareModal, setShowShareModal] = useState<boolean>(false);
-  const [shareLink, setShareLink] = useState<string>('');
-
-  // Acceptance Test Preset Loader
-  const loadAcceptancePreset = () => {
-    setGrade(7);
-    setTopic('Атом құрылысы');
-    setLearningObjectiveCode('7.2.1.2');
-    setLearningObjectiveText('Атом құрамындағы протон, нейтрон және электрондарды анықтау');
-    setGameType('detective');
-    setQuestionCount(10);
-  };
-
-  const handleGenerateGame = () => {
-    // Generate AI questions based on topic and questionCount
-    const qList: QuestQuestion[] = [];
-    for (let i = 0; i < questionCount; i++) {
-      qList.push({
-        id: `q-${i + 1}`,
-        promptKk: `${topic} бойынша ${i + 1}-ші тапсырма: Атом ядросының заряды +11, массалық саны 23 болса, ондағы нейтрон саны мен электрон санын анықтаңыз.`,
-        optionsKk: [
-          `Протон: 11, Электрон: 11, Нейтрон: 12`,
-          `Протон: 12, Электрон: 11, Нейтрон: 11`,
-          `Протон: 11, Электрон: 12, Нейтрон: 11`,
-          `Протон: 23, Электрон: 11, Нейтрон: 12`,
-        ],
-        correctIndex: 0,
-        explanationKk: `Атомның реттік нөмірі протон мен электрон санына тең (11). Нейтрон саны = Массалық сан - Протон = 23 - 11 = 12.`,
-      });
-    }
-    setGeneratedQuestions(qList);
-    setCurrentIdx(0);
-    setScore(0);
-    setSelectedOpt(null);
-    setIsAnswerChecked(false);
-    setTimerSecs(durationMins * 60);
-    setGameState('preview');
-  };
-
-  // Timer countdown during game
-  useEffect(() => {
-    if (gameState !== 'playing') return;
-    const t = setInterval(() => {
-      setTimerSecs((prev) => {
-        if (prev <= 1) {
-          clearInterval(t);
-          setGameState('result');
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [gameState]);
-
-  const formatTime = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return `${m}:${s < 10 ? '0' : ''}${s}`;
-  };
-
-  const handleAnswerSubmit = () => {
-    if (selectedOpt === null) return;
-    setIsAnswerChecked(true);
-    const cur = generatedQuestions[currentIdx];
-    if (selectedOpt === cur.correctIndex) {
-      setScore((prev) => prev + 10);
-    }
-  };
-
-  const handleNextQuestion = () => {
-    setSelectedOpt(null);
-    setIsAnswerChecked(false);
-    if (currentIdx < generatedQuestions.length - 1) {
-      setCurrentIdx((prev) => prev + 1);
-    } else {
-      setGameState('result');
-    }
-  };
-
-  const handleGenerateShareLink = () => {
-    const link = `https://chem-ai-crush.kz/quest/play?topic=${encodeURIComponent(topic)}&type=${gameType}&grade=${grade}`;
-    setShareLink(link);
-    setShowShareModal(true);
-  };
-
-  const handleDownloadStandaloneHtml = () => {
-    const htmlContent = `<!DOCTYPE html>
-<html lang="kk">
-<head>
-<meta charset="UTF-8">
-<title>CHEM QUEST AI — ${topic}</title>
-<style>
-body { font-family: Arial, sans-serif; background: #FAF9FE; color: #170F2B; padding: 40px; }
-.card { background: white; border: 2px solid #4C1D95; border-radius: 16px; padding: 30px; max-width: 600px; margin: auto; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
-h1 { color: #4C1D95; }
-</style>
-</head>
-<body>
-<div class="card">
-<h1>CHEM QUEST AI · Ойын</h1>
-<p><strong>Сынып:</strong> ${grade}-сынып</p>
-<p><strong>Тақырып:</strong> ${topic}</p>
-<p><strong>Оқу мақсаты:</strong> ${learningObjectiveCode} — ${learningObjectiveText}</p>
-<p><strong>Ойын режимі:</strong> ${GAME_TYPES_KK[gameType].titleKk}</p>
-<hr>
-<p>© 2026 CHEM AI CRUSH 8.0 — Нұрахмет Таңшолпан Серікқызы.</p>
-</div>
-</body>
-</html>`;
-    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `chem-quest-${gameType}-grade${grade}.html`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  return (
-    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      {/* Header */}
-      <div className="bg-white border border-[#E5DDF7] rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-mono text-[#4C1D95] font-semibold">
-            <Gamepad2 className="w-4 h-4 text-[#0891B2]" />
-            <span>CHEM QUEST AI · ИНТЕРАКТИВТІ ОЙЫН ГЕНЕРАТОРЫ</span>
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#170F2B]">
-            Жасанды интеллект негізінде химиялық ойындар құру
-          </h1>
-          <p className="text-sm text-[#5B4D7A] max-w-3xl">
-            12 түрлі ойын режимі, 7–11 сынып оқу бағдарламасына сай автоматты тапсырмалар генерациясы және интерактивті сынып тақтасы.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={loadAcceptancePreset}
-            className="px-4 py-2.5 rounded-xl bg-amber-100 border border-amber-300 text-xs font-semibold text-amber-900 hover:bg-amber-200 cursor-pointer shadow-xs"
-          >
-            ⭐ ҰБТ / Олимпиада ТЕСТ (Атом құрылысы)
-          </button>
-          <button
-            type="button"
-            onClick={onBackToOverview}
-            className="px-4 py-2.5 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-semibold text-[#4C1D95] hover:bg-[#F4F1FC] cursor-pointer"
-          >
-            ← Басты бетке қайту
-          </button>
-        </div>
-      </div>
-
-      {/* State 1: CONFIG FORM */}
-      {gameState === 'config' && (
-        <div className="bg-white border border-[#E5DDF7] rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#4C3D70]">Сынып:</label>
-              <select
-                value={grade}
-                onChange={(e) => setGrade(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-bold text-[#170F2B]"
-              >
-                {[7, 8, 9, 10, 11].map((g) => (
-                  <option key={g} value={g}>{g}-сынып</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5 md:col-span-2">
-              <label className="text-xs font-semibold text-[#4C3D70]">Сабақ тақырыбы (Өзгертуге болады):</label>
-              <input
-                type="text"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder="Мысалы: Атом құрылысы, Моль, Электролиттік диссоциация..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-semibold text-[#170F2B]"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#4C3D70]">Оқу мақсатының коды:</label>
-              <input
-                type="text"
-                value={learningObjectiveCode}
-                onChange={(e) => setLearningObjectiveCode(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-mono"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#4C3D70]">Оқу мақсатының толық мәтіні:</label>
-              <input
-                type="text"
-                value={learningObjectiveText}
-                onChange={(e) => setLearningObjectiveText(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs"
-              />
-            </div>
-          </div>
-
-          {/* 12 Game Types Selector */}
-          <div className="space-y-3">
-            <label className="text-xs font-semibold text-[#4C3D70]">Ойын түрін таңдаңыз (12 ойын режимі):</label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {(Object.keys(GAME_TYPES_KK) as GameType[]).map((gt) => {
-                const item = GAME_TYPES_KK[gt];
-                return (
-                  <button
-                    key={gt}
-                    type="button"
-                    onClick={() => setGameType(gt)}
-                    className={`text-left p-4 rounded-xl border transition-all cursor-pointer space-y-2 ${
-                      gameType === gt
-                        ? 'bg-[#4C1D95] text-white border-[#4C1D95] shadow-md'
-                        : 'bg-[#FAF9FE] border-[#E5DDF7] text-[#170F2B] hover:border-[#4C1D95]'
-                    }`}
-                  >
-                    <div className="text-2xl">{item.icon}</div>
-                    <div className="font-display font-bold text-sm">{item.titleKk}</div>
-                    <p className={`text-[11px] leading-relaxed ${gameType === gt ? 'text-[#DDD6FE]' : 'text-[#5B4D7A]'}`}>
-                      {item.descKk}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Configuration Parameters */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-4 border-t border-[#F1ECF9]">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#4C3D70]">Сұрақ саны:</label>
-              <select
-                value={questionCount}
-                onChange={(e) => setQuestionCount(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-bold"
-              >
-                <option value={5}>5 сұрақ</option>
-                <option value={10}>10 сұрақ</option>
-                <option value={15}>15 сұрақ</option>
-                <option value={20}>20 сұрақ</option>
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#4C3D70]">Күрделілік:</label>
-              <select
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value as 'easy' | 'medium' | 'hard')}
-                className="w-full px-3 py-2 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-bold"
-              >
-                <option value="easy">Бастапқы (Easy)</option>
-                <option value="medium">Орташа (Medium)</option>
-                <option value="hard">Күрделі (Hard)</option>
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#4C3D70]">Жұмыс форматы:</label>
-              <select
-                value={workMode}
-                onChange={(e) => setWorkMode(e.target.value as 'individual' | 'pair' | 'group')}
-                className="w-full px-3 py-2 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-bold"
-              >
-                <option value="individual">Жеке жұмыс</option>
-                <option value="pair">Жұптық жарыс</option>
-                <option value="group">Топтық турнир</option>
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-[#4C3D70]">Тіл:</label>
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as 'kk' | 'ru')}
-                className="w-full px-3 py-2 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-bold"
-              >
-                <option value="kk">Қазақша</option>
-                <option value="ru">Русский</option>
-              </select>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleGenerateGame}
-            className="w-full py-4 rounded-xl bg-[#4C1D95] text-white text-sm font-bold hover:bg-[#3B1578] cursor-pointer shadow-lg flex items-center justify-center gap-2"
-          >
-            <Sparkles className="w-5 h-5 text-cyan-300" />
-            <span>Ойынды жасау және AI генерациясын бастау</span>
-          </button>
-        </div>
-      )}
-
-      {/* State 2: PREVIEW & TEACHER CONTROLS */}
-      {gameState === 'preview' && (
-        <div className="bg-white border border-[#E5DDF7] rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#F1ECF9] pb-4">
-            <div>
-              <div className="text-xs font-mono font-bold text-[#0891B2]">
-                РЕЖИМ: {GAME_TYPES_KK[gameType].titleKk} ({generatedQuestions.length} сұрақ)
-              </div>
-              <h2 className="font-display text-2xl font-extrabold text-[#170F2B]">
-                Тақырып: {topic}
-              </h2>
-              <p className="text-xs text-[#5B4D7A]">
-                Оқу мақсаты: [{learningObjectiveCode}] {learningObjectiveText}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setGameState('playing')}
-                className="px-5 py-2.5 rounded-xl bg-[#4C1D95] text-white text-xs font-semibold hover:bg-[#3B1578] cursor-pointer shadow-md flex items-center gap-2"
-              >
-                <Play className="w-4 h-4 fill-white" />
-                <span>Ойынды іске қосу (Play)</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleGenerateShareLink}
-                className="px-4 py-2.5 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-semibold text-[#0891B2] hover:bg-[#F4F1FC] cursor-pointer flex items-center gap-1.5"
-              >
-                <Share2 className="w-4 h-4" />
-                <span>Сілтеме & QR</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadStandaloneHtml}
-                className="px-4 py-2.5 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-semibold text-[#2E1065] hover:bg-[#F4F1FC] cursor-pointer flex items-center gap-1.5"
-              >
-                <Download className="w-4 h-4" />
-                <span>HTML жүктеу</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setGameState('config')}
-                className="px-4 py-2.5 rounded-xl border border-[#DDD6FE] bg-white text-xs font-semibold text-[#6B5B8D] hover:bg-[#FAF9FE] cursor-pointer"
-              >
-                ← Баптауларға қайту
-              </button>
-            </div>
-          </div>
-
-          {/* Question List Preview & Editor */}
-          <div className="space-y-4">
-            <div className="text-xs font-mono font-bold text-[#4C1D95]">
-              ГЕНЕРАЦИЯЛАНҒАН СҰРАҚТАР МЕН ЖАУАПТАР (AI TASK BANK):
-            </div>
-            <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
-              {generatedQuestions.map((q, idx) => (
-                <div key={q.id} className="p-4 rounded-xl bg-[#FAF9FE] border border-[#E5DDF7] space-y-2">
-                  <div className="flex items-center justify-between text-xs font-mono text-[#0891B2]">
-                    <span>Тапсырма #{idx + 1}</span>
-                    <span>Дұрыс жауап: {['A', 'B', 'C', 'D'][q.correctIndex]}</span>
-                  </div>
-                  <div className="text-sm font-bold text-[#170F2B]">{q.promptKk}</div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {q.optionsKk.map((opt, optIdx) => (
-                      <div
-                        key={optIdx}
-                        className={`p-2 rounded-lg text-xs font-medium border ${
-                          optIdx === q.correctIndex
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold'
-                            : 'bg-white border-[#DDD6FE] text-[#2E1065]'
-                        }`}
-                      >
-                        <span className="font-mono mr-1.5">{['A', 'B', 'C', 'D'][optIdx]}.</span>
-                        {opt}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* State 3: PLAYING GAME */}
-      {gameState === 'playing' && (
-        <div className="bg-white border border-[#E5DDF7] rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#F1ECF9] pb-4">
-            <div className="flex items-center gap-3">
-              <span className="text-3xl">{GAME_TYPES_KK[gameType].icon}</span>
-              <div>
-                <div className="text-xs font-mono text-[#0891B2] font-bold">
-                  {GAME_TYPES_KK[gameType].titleKk} · Тапсырма {currentIdx + 1} / {generatedQuestions.length}
-                </div>
-                <div className="font-display text-lg font-bold text-[#170F2B]">{topic}</div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="bg-[#FAF9FE] border border-[#DDD6FE] px-4 py-2 rounded-xl flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#B45309]" />
-                <span className="font-mono text-sm font-bold text-[#2E1065]">{formatTime(timerSecs)}</span>
-              </div>
-              <div className="bg-[#F4F1FC] border border-[#DDD6FE] px-4 py-2 rounded-xl text-xs font-mono font-bold text-[#4C1D95]">
-                Ұпай: {score}
-              </div>
-              <button
-                type="button"
-                onClick={() => setSoundEnabled(!soundEnabled)}
-                className="p-2.5 rounded-xl border border-[#DDD6FE] bg-white text-[#4C1D95] hover:bg-[#FAF9FE] cursor-pointer"
-              >
-                {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-red-500" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Active Question Card */}
-          {generatedQuestions[currentIdx] && (
-            <div className="space-y-6">
-              <div className="p-6 rounded-2xl bg-[#FAF9FE] border border-[#DDD6FE] space-y-4">
-                <h3 className="font-display text-lg sm:text-xl font-bold text-[#170F2B]">
-                  {generatedQuestions[currentIdx].promptKk}
-                </h3>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {generatedQuestions[currentIdx].optionsKk.map((opt, optIdx) => (
-                    <button
-                      key={optIdx}
-                      type="button"
-                      disabled={isAnswerChecked}
-                      onClick={() => setSelectedOpt(optIdx)}
-                      className={`text-left p-4 rounded-xl border text-sm font-semibold cursor-pointer transition-all ${
-                        selectedOpt === optIdx
-                          ? 'bg-[#4C1D95] border-[#4C1D95] text-white shadow-md'
-                          : 'bg-white border-[#E5DDF7] text-[#2E1065] hover:border-[#4C1D95]'
-                      }`}
-                    >
-                      <span className="font-mono font-bold mr-2">{['A', 'B', 'C', 'D'][optIdx]}.</span>
-                      {opt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {isAnswerChecked && (
-                <div
-                  className={`p-4 rounded-xl text-xs sm:text-sm flex items-start gap-3 ${
-                    selectedOpt === generatedQuestions[currentIdx].correctIndex
-                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
-                      : 'bg-red-50 border border-red-200 text-red-900'
-                  }`}
-                >
-                  <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <div className="font-bold">
-                      {selectedOpt === generatedQuestions[currentIdx].correctIndex ? 'Дұрыс!' : 'Қате!'}
-                    </div>
-                    <div>{generatedQuestions[currentIdx].explanationKk}</div>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex justify-end pt-2">
-                {!isAnswerChecked ? (
-                  <button
-                    type="button"
-                    disabled={selectedOpt === null}
-                    onClick={handleAnswerSubmit}
-                    className="px-6 py-3 rounded-xl bg-[#4C1D95] text-white text-xs sm:text-sm font-bold hover:bg-[#3B1578] disabled:opacity-40 cursor-pointer shadow-md"
-                  >
-                    Жауапты тексеру
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleNextQuestion}
-                    className="px-6 py-3 rounded-xl bg-[#0891B2] text-white text-xs sm:text-sm font-bold hover:bg-[#0e7490] cursor-pointer shadow-md"
-                  >
-                    Келесі тапсырма →
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* State 4: RESULT */}
-      {gameState === 'result' && (
-        <div className="bg-white border border-[#E5DDF7] rounded-2xl p-8 text-center space-y-6 shadow-sm">
-          <Trophy className="w-16 h-16 text-[#B45309] mx-auto animate-bounce" />
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#170F2B]">
-            Ойын аяқталды! Керемет нәтиже!
-          </h2>
-          <div className="font-mono text-xl font-bold text-[#4C1D95]">
-            Жинақталған ұпай: {score} / {generatedQuestions.length * 10}
-          </div>
-          <p className="text-xs sm:text-sm text-[#5B4D7A] max-w-md mx-auto">
-            Сен {topic} бойынша {generatedQuestions.length} тапсырманы сәтті орындап шықтың.
-          </p>
-          <div className="flex justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => setGameState('config')}
-              className="px-6 py-3 rounded-xl bg-[#4C1D95] text-white text-xs font-bold hover:bg-[#3B1578] cursor-pointer shadow-md"
-            >
-              Жаңа ойын құрастыру
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Share Modal */}
-      {showShareModal && (
-        <div className="fixed inset-0 z-50 bg-[#170F2B]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 shadow-xl border border-[#E5DDF7]">
-            <div className="flex items-center justify-between border-b border-[#F1ECF9] pb-3">
-              <div className="font-display font-bold text-base text-[#170F2B]">Оқушыларға арналған сілтеме</div>
-              <button onClick={() => setShowShareModal(false)} className="text-[#6B5B8D] hover:text-[#170F2B] cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-xs text-[#5B4D7A]">Бұл сілтемені оқушыларға жіберіңіз немесе интерактивті тақтада QR кодты сканерлеңіз:</p>
-            <input
-              type="text"
-              readOnly
-              value={shareLink}
-              className="w-full px-3.5 py-2 rounded-xl border border-[#DDD6FE] bg-[#FAF9FE] text-xs font-mono select-all"
-            />
-            <div className="p-4 rounded-xl bg-[#FAF9FE] border border-[#DDD6FE] flex flex-col items-center justify-center space-y-2">
-              <QrCode className="w-24 h-24 text-[#4C1D95]" />
-              <span className="text-[11px] font-mono text-[#6B5B8D]">Сынып тақтасы үшін QR код</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard.writeText(shareLink);
-                alert('Сілтеме буферге көшірілді!');
-              }}
-              className="w-full py-2.5 rounded-xl bg-[#4C1D95] text-white text-xs font-semibold cursor-pointer"
-            >
-              Сілтемені көшіру
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="text-center text-xs text-[#6B5B8D] font-mono pt-6 border-t border-[#E5DDF7]">
-        © 2026 CHEM AI CRUSH 8.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған.
-      </div>
-    </div>
-  );
+export function ChemQuestWorkspace({onBackToOverview}:ChemQuestWorkspaceProps){
+ const params=new URLSearchParams(location.search);const preset=ACADEMY_LESSONS.find(l=>l.id===params.get('quest'))||ACADEMY_LESSONS[0];const initialGame=params.get('game');const [grade,G]=useState<number>(preset.grade),[quarter,Q]=useState<string>(preset.quarter),[track,T]=useState<string>(preset.track),[lessonId,LI]=useState(preset.id),[mode,Mode]=useState(modes.some(m=>m[0]===initialGame)?initialGame!:'matching'),[minutes,Min]=useState(10),[playing,P]=useState(false),[actual,A]=useState('matching'),[count,Count]=useState(10),[session,Session]=useState(0),[share,Share]=useState('');
+ const list=ACADEMY_LESSONS.filter(l=>l.grade===grade&&l.quarter===quarter&&(grade<10||l.track===track));
+ const lesson=list.find(l=>l.id===lessonId)||list[0];
+ const bank=useMemo(()=>lesson?lessonBank(lesson):{pairs:[],questions:[]},[lesson]);
+ const playable=bank.pairs.length>=3&&bank.questions.length>=1;
+ function select(g:number,q:string,t:string){G(g);Q(q);T(t);const l=ACADEMY_LESSONS.find(l=>l.grade===g&&l.quarter===q&&(g<10||l.track===t));if(l)LI(l.id);}
+ function start(){if(!playable)return;A(pickMode(mode));Session(x=>x+1);P(true);}
+ return <main className="quest-shell"><div className="quest-hero"><div><small>CHEM AI CRUSH 10.0 · ОЙЫН ОРТАЛЫҒЫ</small><h1>CHEM QUEST</h1><h2>Химиялық ғаламның миссиялары</h2><p>Тақырыпты таңда, түрлі ойын механикасымен білімді бекіт. 7–11 сынып · Академияның бар сабақтары.</p><button onClick={onBackToOverview}>← Басты бет</button></div><Hero/></div>
+ {playing?<Game key={session} mode={actual} pairs={bank.pairs} questions={bank.questions.slice(0,count)} minutes={minutes} onExit={()=>P(false)}/>:<>
+ <section className="quest-panel"><h2>01 · Сабақты таңда</h2><div className="quest-fields"><label>Сынып<select value={grade} onChange={e=>select(+e.target.value,quarter,+e.target.value<10?'general':'jmb')}>{[7,8,9,10,11].map(g=><option key={g}>{g}</option>)}</select></label><label>Тоқсан<select value={quarter} onChange={e=>select(grade,e.target.value,track)}>{['I','II','III','IV'].map(q=><option key={q}>{q}</option>)}</select></label>{grade>=10&&<label>Бағыт<select value={track} onChange={e=>select(grade,quarter,e.target.value)}><option value="jmb">ЖМБ</option><option value="qgb">ҚГБ</option></select></label>}<label>Тақырып<select value={lesson?.id||''} onChange={e=>LI(e.target.value)}>{list.map(l=><option key={l.id} value={l.id}>{l.titleKk}</option>)}</select></label></div>{lesson&&<details><summary>Оқу мақсаты</summary><p>{lesson.learningObjectiveKk||'Мұғалім нақтылайды'}</p></details>}<p>{bank.pairs.length} ұғымдық жұп · {bank.questions.length} қайталанбайтын сұрақ. Тапсырмалар таңдалған Академия сабағынан алынады; ЖИ арқылы жаңадан жасалмайды.</p></section>
+ <section className="quest-panel"><h2>02 · Ойын әлемін таңда</h2><div className="quest-map">{modes.map(m=><button key={m[0]} aria-pressed={mode===m[0]} onClick={()=>Mode(m[0])}><span className="quest-orb">{m[3]}</span><b>{m[1]}</b><small>{m[2]}</small></button>)}</div></section>
+ <section className="quest-panel"><h2>03 · Миссияны іске қос</h2><div className="quest-fields"><label>Таймер<select value={minutes} onChange={e=>Min(+e.target.value)}>{[5,10,15,20,30].map(n=><option key={n}>{n}</option>)}</select> минут</label><label>Викторина сұрақтарының шегі<select value={count} onChange={e=>Count(+e.target.value)}>{[5,10].map(n=><option key={n}>{n}</option>)}</select></label></div><p>Ұғымдық ойындар барлық қолжетімді жұпты пайдаланады. Шайқас — бір құрылғыдағы кезекпен жарыс. Қалған режимдер — жеке немесе ортақ тақтада ойнау.</p><button className="quest-primary" disabled={!playable} onClick={start}>▶ Ойынды бастау</button>{!playable&&<p>Бұл сабақтың ойын дерегі жеткіліксіз.</p>}<button onClick={()=>{const url=new URL(location.origin+location.pathname);url.searchParams.set('quest',lesson.id);url.searchParams.set('game',mode);Share(url.href)}} disabled={!lesson}>Сабақ сілтемесін алу</button>{share&&<label>Сілтеме<input readOnly value={share} onFocus={e=>e.target.select()}/></label>}</section>
+ </>}
+ <footer>© CHEM AI CRUSH — Нұрахмет Таңшолпан Серікқызы</footer></main>
 }
