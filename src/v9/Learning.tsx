@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {lazy,Suspense,useEffect,useState} from 'react';
 import {useAuth} from '../auth/AuthContext';
 import {rows,rpc} from '../auth/chem81Api';
 import {ACADEMY_LESSONS} from '../data/academyLessons';
@@ -6,26 +6,30 @@ import {percentage,type Activity} from './contracts';
 import {tasks,summary,parseAnswer,fromRow,csv} from './practice';
 import './learning.css';
 
+const Live=lazy(()=>import('./Live'));
 const lessons=new Map(ACADEMY_LESSONS.map(l=>[l.id,l]));
 const names={academy:'Академия',lab3d:'3D',unt:'ҰБТ',olympiad:'Олимпиада',pisa:'PISA',live:'Live'};
 type Member={id:string;full_name:string};
 type Group={id:string;class_name:string};
-type Data={members:Member[];events:Activity[];partial:boolean};
+type Data={members:Member[];events:Activity[];partial:boolean;liveMissing:boolean};
 
 async function readData(id:string,group?:string):Promise<Data>{
  const memberships=group?await rows('class_students','select=student_id&status=eq.approved&class_id=eq.'+group):[{student_id:id}];
  const ids=memberships.map(m=>m.student_id);
- if(!ids.length)return {members:[],events:[],partial:false};
+ if(!ids.length)return {members:[],events:[],partial:false,liveMissing:false};
  const filter='in.('+ids.join(',')+')';
- const [members,records,pisa]=await Promise.all([
+ const [members,records,pisa,live]=await Promise.all([
    rows('profiles','select=id,full_name&id='+filter+'&order=id'),
    rows('chem81_practice_progress','select=*&student_id='+filter+'&order=student_id,module_type,activity_id'),
-   rows('chem9_practice','select=*&student_id='+filter+'&order=student_id,task').catch(()=>null)
+   rows('chem9_practice','select=*&student_id='+filter+'&order=student_id,task').catch(()=>null),
+   rpc('chem9_live_scores',{p_class:group??null}).catch(()=>null)
  ]);
  const events:Activity[]=records.map(fromRow);
  for(const r of pisa??[])events.push({studentId:r.student_id,activityId:r.task,source:'pisa',
    recordedAt:r.updated_at,score:Number(r.solved),max:1,origin:'server'});
- return {members,events,partial:pisa===null};
+ for(const r of live??[])events.push({studentId:r.student_id,activityId:r.activity_id,source:'live',
+   recordedAt:r.recorded_at,score:r.score,max:1,origin:'server'});
+ return {members,events,partial:pisa===null,liveMissing:live===null};
 }
 
 function Report({teacher,id,lang}:{teacher:boolean;id:string;lang:number}){
@@ -41,7 +45,7 @@ function Report({teacher,id,lang}:{teacher:boolean;id:string;lang:number}){
        const choices=await rows('classes','select=id,class_name&teacher_id=eq.'+id+'&order=id');
        if(!active)return;
        setGroups(choices);if(choices.length){setGroup(choices[0].id);return}
-       setData({members:[],events:[],partial:false});return;
+       setData({members:[],events:[],partial:false,liveMissing:false});return;
      }
      const result=await readData(id,teacher?group:undefined);
      if(active)setData(result);
@@ -68,11 +72,12 @@ function Report({teacher,id,lang}:{teacher:boolean;id:string;lang:number}){
  <select aria-label={t('Оқушы','Ученик')} value={student} onChange={e=>setStudent(e.target.value)}><option value="">{t('Барлық оқушы','Все ученики')}</option>
  {data?.members.map(m=><option key={m.id} value={m.id}>{m.full_name}</option>)}</select></>}
  <select aria-label={t('Модуль','Модуль')} value={source} onChange={e=>setSource(e.target.value)}><option value="">{t('Барлық модуль','Все модули')}</option>
- {Object.entries(names).filter(([k])=>k!=='live').map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>
+ {Object.entries(names).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select>
  <label>{t('Бастап','От')} <input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
  <button onClick={()=>setReload(n=>n+1)}>{t('Жаңарту','Обновить')}</button>
  </div>
  {error?<p role="alert">{t('Деректер жүктелмеді. Қайта көріңіз.','Данные недоступны. Повторите попытку.')}</p>:!data?<p aria-live="polite">…</p>:<>
+ <small>{data.liveMissing?t('Live нәтижелері қолжетімсіз.','Результаты Live недоступны.'):t('Live · соңғы 500 жауапқа дейін','Live · до 500 последних ответов')}</small>
  {data.partial&&<p>{t('PISA сервері қолжетімсіз. Бұл нәтижелер есепке кірмеді.','Сервер PISA недоступен. Эти результаты не включены.')}</p>}
  {teacher?<p>{t('Сыныптағы оқушылар','Учеников в классе')} · {data.members.length}</p>:<>
  <label>{t('Осы құрылғыдағы мақсатым','Моя цель на этом устройстве')} <select value={goal} onChange={e=>{setGoal(e.target.value);localStorage.setItem('chem9-goal-'+id,e.target.value)}}>
@@ -120,15 +125,17 @@ function Practice({lang,canSave}:{lang:number;canSave:boolean}){
 }
 export default function Learning(){
  const {user}=useAuth();
+ const [live,setLive]=useState(()=>new URLSearchParams(location.search).has('live'));
  const [lang,setLang]=useState(0),[report,setReport]=useState(false);
  return <div className="chem9" lang={lang?'ru':'kk'}>
  <section className="flex flex-wrap items-center gap-3">
  <span className="chemi" aria-hidden="true">•ᴗ•</span>
  <h1 className="grow">CHEMI · 9.0</h1>
  <button onClick={()=>setLang(1-lang)}>{lang?'Қазақша':'Русский'}</button>
- <button aria-pressed={!report} onClick={()=>setReport(false)}>CHEM PISA</button>
- {user&&<button aria-pressed={report} onClick={()=>setReport(true)}>{user.role==='teacher'?'CHEM Analytics':'CHEM ID'}</button>}
+ <button aria-pressed={!report&&!live} onClick={()=>{setLive(false);setReport(false)}}>CHEM PISA</button>
+ {user&&<button aria-pressed={report&&!live} onClick={()=>{setLive(false);setReport(true)}}>{user.role==='teacher'?'CHEM Analytics':'CHEM ID'}</button>}
+ <button aria-pressed={live} onClick={()=>setLive(true)}>CHEM LIVE</button>
  </section>
- {report&&user?<Report key={user.id} teacher={user.role==='teacher'} id={user.id} lang={lang}/>:<Practice key={user?.id} lang={lang} canSave={user?.role==='student'}/>}
+ {live?(user?<Suspense fallback={<p>…</p>}><Live id={user.id} key={user.id} teacher={user.role==='teacher'} lang={lang}/></Suspense>:<section>{lang?'Войдите через личный кабинет и снова откройте CHEM LIVE.':'Жеке кабинетке кіріп, CHEM LIVE бөлімін қайта ашыңыз.'}</section>):report&&user?<Report key={user.id} teacher={user.role==='teacher'} id={user.id} lang={lang}/>:<Practice key={user?.id} lang={lang} canSave={user?.role==='student'}/>}
  </div>
 }

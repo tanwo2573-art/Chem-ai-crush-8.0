@@ -3,3 +3,9 @@
 Phase 0 passed 33 tests, TypeScript and the production subpath build.
 
 Learning increment passed 35 tests, type checking and the Pages subpath build. tests/practice.test.mjs runs the actual migration on PGlite with simulated auth.uid and minimal isolated fixtures, including denied writes, replay, pending enrollment and separate teacher visibility. This does not exercise production Supabase or its existing RLS. tests/mobile.py ran Chromium against the local production build at 320/375/768/1024/1440, checked five numeric answers and Russian switching. No authenticated browser integration claimed.
+
+Phase 1b: 36/36 tests, TypeScript and Pages build passed. Chromium repeated the five widths and numeric answers and verified that a PIN URL opens the guest sign-in notice. Legacy JS entry still exceeds the Vite warning threshold (about 3.72 MB before gzip).
+
+Local PostgreSQL 17.12 with logical WAL, synthetic profiles, minimal schema and mock auth.uid: 40 independent student connections joined, then answered concurrently. Observed 40 accepted answers and exactly 10 correct in 4069 ms total for join/start/answer/finish after connections opened. This is one database run, not 40 devices or an SLA. No Supabase network, production accounts or hosted Realtime were exercised.
+
+To reproduce use an empty disposable PostgreSQL cluster on a private /tmp Unix socket directory, port 55499, no TCP, no real records, wal_level=logical and an isolated owner matching USER. Install pg separately in the test environment. Set CHEM_TEST_SOCKET to that socket directory and run node tests/load-live.mjs. The fixture creates roles, tables and a publication. Dispose of the cluster afterwards. Never target a shared instance.

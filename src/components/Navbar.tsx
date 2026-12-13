@@ -42,7 +42,7 @@ export function Navbar({
 
   const [search,setSearch] = useState<string|null>(null);
   const modules: [ActiveRoute,string][] = [
-    ['learning','CHEM PISA · CHEM ID · Analytics'],
+    ['learning','CHEM PISA · CHEM ID · Analytics · CHEM LIVE'],
     ['lab360','Виртуалды 3D зертхана'], ['constructor','Атом конструкторы'],
     ['periodic','Периодтық кесте'], ['academy','Химия академиясы'],
     ['calculators','Калькуляторлар'], ['unt','ҰБТ-2026'], ['olympiad','Олимпиада'],
