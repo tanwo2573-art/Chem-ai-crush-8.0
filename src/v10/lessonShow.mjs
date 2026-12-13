@@ -12,9 +12,9 @@ export const missions=[
  {id:'reflection',title:'Финал',icon:'🏆',min:2,scene:'Бүгінгі жетістігің'}
 ];
 export function missionMinutes(total){if(!Number.isInteger(total)||total<30||total>120)throw Error('duration');const result=missions.map(s=>Math.floor(s.min*total/45));const order=missions.map((s,i)=>({i,r:s.min*total/45-result[i]})).sort((a,b)=>b.r-a.r||a.i-b.i);const remainder=total-result.reduce((a,b)=>a+b,0);for(let n=0;n<remainder;n++)result[order[n].i]++;return result;}
-export function scoreRows(rows){return rows.map(r=>({...r,total:r.lab+r.pisa+r.individual}));}
+export function scoreRows(rows){return rows.map(r=>({...r,total:[r.lab,r.pisa,r.individual].every(Number.isFinite)?r.lab+r.pisa+r.individual:null}));}
 export function namedTeams(names,groups,random=Math.random){const list=names.map((name,i)=>({name:name.trim(),seat:i+1})).filter(x=>x.name);if(list.length<groups||groups<2||groups>8||list.length>40)throw Error('groups');for(let i=list.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}const out=Array.from({length:groups},()=>[]);list.forEach((x,i)=>out[i%groups].push(x));return out;}
-export function assessmentCsv(rows){const cell=x=>{let s=String(x);if(/^[\s]*[=+\-@\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};return '\ufeff'+[['Оқушы','Зерттеу /3','PISA /2','Жеке /5','Жалпы /10'],...scoreRows(rows).map(r=>[r.name,r.lab,r.pisa,r.individual,r.total])].map(row=>row.map(cell).join(',')).join('\r\n');}
+export function assessmentCsv(rows){const cell=x=>{let s=x===null||x===undefined?'':String(x);if(/^[\s]*[=+\-@\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};return '\ufeff'+[['Оқушы','Зерттеу /3','PISA /2','Жеке /5','Жалпы /10'],...scoreRows(rows).map(r=>[r.name,r.lab,r.pisa,r.individual,r.total])].map(row=>row.map(cell).join(',')).join('\r\n');}
 export const calcium={
  id:'q2-g9-general-25',name:'CALCIUM QUEST',subtitle:'II топ металдарының құпиясы',story:'CHEMI зерттеу қаласына кальций қосылыстары туралы үш құпия хабар келді. Әр миссияда олардың қасиеті мен қолданылуын дәлелдеп, білім кристалдарын жинаймыз.',
  frames:[

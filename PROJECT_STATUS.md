@@ -40,3 +40,6 @@ CHEM QUEST rebuild: replaces repeated sodium question generator with selected Ac
 
 
 CONTENT PRO increment: five additional authored SMART CLASS topic drafts (atom/isotopes, air/combustion, mole, kinetics, metallurgy) include 25 explanatory frames, 15 group tasks, 15 model/research questions, 10 contextual questions and 25 individual questions; topic-specific CSS/SVG visual models with toggled conditions and observations. Six authored lessons including Calcium; remaining 223 are existing Academy-derived templates. No real video, full 3D rendering, independent review, production browser test, or database change claimed.
+
+
+Quality fix: authored lesson catalog separated from templates, ungraded assessment cells no longer default to zero, incomplete grade export blocked, group count aligned with three task cards. No production data changes. Automated verification required before release; browser visual tests not performed.
