@@ -1,4 +1,4 @@
-/* © 2026 CHEM AI CRUSH 8.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған. */
+/* © 2026 CHEM AI CRUSH 10.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған. */
 
 import { useState, type ReactNode } from 'react';
 import {
@@ -23,11 +23,12 @@ import { getUnt2026BankStats } from '../data/unt2026/variantsIndex';
 import { EqualAccessLogo } from './common/EqualAccessLogo';
 import { getAuthorPortraitUrl } from './AuthorProfilePage';
 import type { ActiveRoute } from './Navbar';
+import { LEARNING_MODULES } from '../data/learningModules';
 
 interface OverviewHubProps {
   onOpenConstructor: (presetZ?: number) => void;
   onInspectSystem: (systemId: SystemId) => void;
-  onNavigate: (route: ActiveRoute) => void;
+  onNavigate: (route: ActiveRoute, moduleId?: string) => void;
 }
 
 interface HomepageModuleTile {
@@ -176,6 +177,17 @@ export function OverviewHub({
 
   return (
     <div className="max-w-[1400px] mx-auto px-4 sm:px-6 pt-5 sm:pt-6 pb-10 space-y-6">
+      <section aria-label="CHEM AI CRUSH 10.0 жаңа бөлімдері" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2E1065] via-[#4C1D95] to-[#087C90] text-white p-5 sm:p-7 shadow-lg">
+        <div className="flex items-center gap-4">
+          <div aria-hidden="true" className="shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-3xl font-black text-[#2E1065] bg-[radial-gradient(circle_at_32%_25%,white,#67e8f9_45%,#0891b2)] shadow-[0_6px_0_#210d53]">•ᴗ•</div>
+          <div><p className="text-xs font-bold tracking-wide text-[#A5F3FC]">13.12.2026 · ЖАҢА НҰСҚА</p><h1 className="text-2xl sm:text-4xl font-extrabold">CHEM AI CRUSH 10.0</h1><p className="text-sm text-[#EDE9FE] mt-1">Жаңа оқу әлемдері мен сабақ құралдары — тікелей басты беттен.</p></div>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-5">
+          {LEARNING_MODULES.slice(0,6).map(m=><button type="button" key={m.id} onClick={()=>onNavigate('learning',m.id)} className="min-w-0 text-left rounded-2xl p-3 bg-white text-[#2E1065] border border-[#DDD6FE] shadow-[0_4px_0_#BCA6F0] hover:bg-[#ECFEFF] focus-visible:ring-2 focus-visible:ring-[#67E8F9]">
+            <span aria-hidden="true" className="block text-3xl mb-2">{m.emoji}</span><span className="block text-[11px] font-bold text-[#6D28D9] break-words">{m.name}</span><span className="block font-bold text-sm mt-1">{m.title}</span><span className="block text-xs mt-1 text-[#5B4D7A]">{m.access==='teacher'?'Мұғалім аккаунты қажет':m.desc}</span>
+          </button>)}
+        </div>
+      </section>
       {/* 2. CHEMISTRY HERO BANNER WITH AUTHOR PROFILE (Image 2 Composition) */}
       <section aria-label="Басты беттің негізгі баннері" className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Left: Title + Description + CTAs + Badges */}
@@ -191,11 +203,11 @@ export function OverviewHub({
               <span>ҚАЗАҚСТАН ХИМИЯ БІЛІМ БЕРУ ЕКОЖҮЙЕСІ</span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#170F2B] leading-[1.16] text-balance">
-              CHEM AI CRUSH 8.0 — Цифрлық химия ғаламы
+              CHEM AI CRUSH 10.0 — Цифрлық химия ғаламы
             </h1>
             <p className="text-sm text-[#4C3D70] leading-relaxed">
               7–11 сынып оқушылары мен химия мұғалімдеріне арналған заманауи білім беру платформасы:
-              интерактивті 3D зертхана, 118 элемент кестесі, ҰБТ-2026 емтиханы және авторлық орта.
+              интерактивті 3D зертхана, Академия, мұғалім студиясы, сыныптық сабақ құралдары және химиялық ойындар.
             </p>
           </div>
 
@@ -238,7 +250,7 @@ export function OverviewHub({
             <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#2E1065] via-[#4C1D95] to-[#0891B2]">
               <Atom className="w-12 h-12 text-[#22D3EE] mb-3 animate-spin" style={{ animationDuration: '20s' }} />
               <p className="font-display font-bold text-white">
-                CHEM AI CRUSH 8.0 Зертханасы
+                CHEM AI CRUSH 10.0 Зертханасы
               </p>
             </div>
           )}
@@ -295,7 +307,7 @@ export function OverviewHub({
 
             <div className="text-xs text-[#4C3D70] leading-relaxed space-y-1.5 border-t border-[#F1ECF9] pt-3">
               <p className="font-semibold text-[#2E1065]">
-                CHEM AI CRUSH 8.0 — авторлық цифрлық білім беру платформасы
+                CHEM AI CRUSH 10.0 — авторлық цифрлық білім беру платформасы
               </p>
               <p>
                 Идея авторы және жоба әзірлеушісі. Оқушылар мен мұғалімдерге арналған түпнұсқа экожүйе.
@@ -316,9 +328,14 @@ export function OverviewHub({
         </motion.aside>
       </section>
 
-      <button onClick={()=>onNavigate('learning')} className="w-full p-4 rounded-2xl text-left font-bold text-white bg-gradient-to-r from-violet-900 to-teal-700">
-        CHEMI · 9.0 сынақ бөлімі　 /　 CHEM PISA · CHEM ID · Analytics · CHEM LIVE →
-      </button>
+      <section aria-label="Қосымша оқу құралдары" className="space-y-3">
+        <h2 className="font-display text-xl font-extrabold text-[#170F2B]">CHEMI · Интерактивті оқу орталығы</h2>
+        <p className="text-xs text-[#5B4D7A]">Бастапқы оқу нұсқалары. LIVE және серверлік нәтижелерге толық Supabase интеграциясы қажет.</p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {LEARNING_MODULES.slice(6).map(m=><button type="button" key={m.id} onClick={()=>onNavigate('learning',m.id)} className="min-w-0 p-3 rounded-2xl text-left bg-white border border-[#DDD6FE] shadow-[0_3px_0_#E5DDF7] hover:bg-[#F4F1FC]">
+          <span aria-hidden="true" className="block text-3xl">{m.emoji}</span><strong className="block text-xs text-[#4C1D95] mt-2 break-words">{m.name}</strong><span className="block text-sm font-bold mt-1">{m.title}</span><span className="block text-xs text-[#5B4D7A] mt-1">{m.desc}</span></button>)}
+        </div>
+      </section>
       {/* 3 & 4. EIGHT EDUCATIONAL MODULE CARDS (4×2 Grid) + NEWS SIDEBAR (Right on desktop) */}
       <section id="systems-directory" aria-label="Білім беру модульдері мен жаңалықтар" className="scroll-mt-20 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -420,7 +437,7 @@ export function OverviewHub({
             </div>
 
             <div className="pt-2.5 border-t border-[#F1ECF9] text-[11px] text-[#6B5B8D] leading-snug">
-              © 2026 CHEM AI CRUSH 8.0 · Нұрахмет Таңшолпан Серікқызы
+              © 2026 CHEM AI CRUSH 10.0 · Нұрахмет Таңшолпан Серікқызы
             </div>
           </aside>
         </div>

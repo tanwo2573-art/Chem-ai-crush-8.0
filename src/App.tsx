@@ -1,4 +1,4 @@
-/* © 2026 CHEM AI CRUSH 8.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған. */
+/* © 2026 CHEM AI CRUSH 10.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған. */
 
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthContext';
@@ -22,6 +22,8 @@ import { AuthorProfilePage } from './components/AuthorProfilePage';
 import { CopyrightPolicyPage } from './components/CopyrightPolicyPage';
 import { PLATFORM_SYSTEMS, type SystemId } from './data/platformSystems';
 
+import { learningModule } from './data/learningModules';
+
 const Learning = lazy(()=>import('./v9/Learning'));
 
 function AppShell() {
@@ -30,13 +32,14 @@ function AppShell() {
   const [route, setRoute] = useState<ActiveRoute>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (/^[0-9]{6}$/.test(params.get('live')??'')) return 'learning';
+      if (/^[0-9]{6}$/.test(params.get('live')??'') || learningModule(params.get('module'))) return 'learning';
       if (params.get('autostart') === '1') {
         return 'constructor';
       }
     }
     return 'overview';
   });
+  const [moduleId, setModuleId] = useState(() => learningModule(new URLSearchParams(window.location.search).get('module')));
   const [selectedSystemId, setSelectedSystemId] = useState<SystemId>('chem-lab-360');
   const [constructorPresetZ, setConstructorPresetZ] = useState<number>(6);
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
@@ -53,6 +56,7 @@ function AppShell() {
 
   const handleNavigate = (nextRoute: ActiveRoute, anchorId?: string) => {
     setRoute(nextRoute);
+    if (nextRoute === 'learning') setModuleId(learningModule(anchorId));
     if (nextRoute === 'overview' && anchorId) {
       setPendingScrollId(anchorId);
     } else {
@@ -80,12 +84,12 @@ function AppShell() {
       <Navbar activeRoute={route} onNavigate={handleNavigate} onOpenAuthModal={() => handleNavigate('teacher')} />
 
       <main className="flex-1">
-        {route==='learning' && <Suspense fallback={<p role="status">Жүктелуде…</p>}><Learning/></Suspense>}
+        {route==='learning' && <Suspense fallback={<p role="status">Жүктелуде…</p>}><Learning key={moduleId} initialModule={moduleId} onLogin={()=>handleNavigate('teacher')}/></Suspense>}
         {route === 'overview' && (
           <OverviewHub
             onOpenConstructor={handleOpenConstructor}
             onInspectSystem={handleInspectSystem}
-            onNavigate={(r) => handleNavigate(r)}
+            onNavigate={(r, module) => handleNavigate(r, module)}
           />
         )}
 
@@ -163,7 +167,7 @@ function AppShell() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="font-display text-sm font-bold text-white">
-                CHEM AI CRUSH 8.0 — Цифрлық химия ғаламы
+                CHEM AI CRUSH 10.0 — Цифрлық химия ғаламы
               </div>
               <p className="text-xs text-[#DDD6FE]">
                 Қазақстан мектептеріне арналған 7–11 сынып химия білім беру платформасы
@@ -224,7 +228,7 @@ function AppShell() {
 
           <div className="pt-3 border-t border-[#4C1D95] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs font-medium text-[#EDE9FE]">
             <p>
-              © 2026 CHEM AI CRUSH 8.0 | Нұрахмет Таңшолпан Серікқызы | Барлық құқықтар қорғалған.
+              © 2026 CHEM AI CRUSH 10.0 | Нұрахмет Таңшолпан Серікқызы | Барлық құқықтар қорғалған.
             </p>
             <button
               type="button"

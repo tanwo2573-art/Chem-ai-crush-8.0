@@ -487,21 +487,21 @@ function Practice({ lang, canSave }: { lang: number; canSave: boolean }) {
 const Science = lazy(() => import("./Science"));
 const Phase3 = lazy(() => import("./Phase3"));
 const Classroom = lazy(() => import("../v10/Classroom"));
-export default function Learning() {
-  const [tool, openTool] = useState("");
+export default function Learning({initialModule="",onLogin}:{initialModule?:string;onLogin?:()=>void}) {
+  const [tool, openTool] = useState(["","pisa","live","report"].includes(initialModule)?"":initialModule);
   const { user } = useAuth();
   const [live, setLive] = useState(() =>
-    new URLSearchParams(location.search).has("live"),
+    initialModule==="live" || (!initialModule && new URLSearchParams(location.search).has("live")),
   );
   const [lang, setLang] = useState(0),
-    [report, setReport] = useState(false);
+    [report, setReport] = useState(initialModule==="report");
   return (
     <div className="chem9" lang={lang ? "ru" : "kk"}>
       <section className="flex flex-wrap items-center gap-3">
         <span className="chemi" aria-hidden="true">
           •ᴗ•
         </span>
-        <h1 className="grow">CHEMI · 9.0</h1>
+        <h1 className="grow">CHEMI · 10.0</h1>
         <button onClick={() => setLang(1 - lang)}>
           {lang ? "Қазақша" : "Русский"}
         </button>
@@ -555,7 +555,9 @@ export default function Learning() {
           </button>
         ))}
       </section>
-      {tool ? (
+      {((tool==="smart"||tool==="studio")&&user?.role!=="teacher") || (!tool&&(live||report)&&!user) ? (
+        <section><h2>Жеке кабинет</h2><p>{tool?"Бұл құрал расталған мұғалім аккаунтына арналған.":"Бұл бөлімге кіру үшін аккаунт қажет."}</p><button onClick={onLogin}>Кіру / Тіркелу</button></section>
+      ) : tool ? (
         <Suspense fallback={<p>…</p>}>
           {["smart","library","detective","stem","career","adaptive"].includes(tool) ? <Classroom tab={tool} lang={lang} key={tool+":"+(user?.id??"guest")} /> : ["universe","offline","studio"].includes(tool) ? <Phase3 tab={tool} lang={lang} key={tool+":"+ (user?.id ?? "guest")} /> : <Science tab={tool} lang={lang} />}
         </Suspense>

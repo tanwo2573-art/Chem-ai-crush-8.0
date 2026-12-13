@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {LEARNING_MODULES,learningModule} from '../src/data/learningModules.ts';
+test('all published module routes are distinct and directly addressable',()=>{assert.equal(LEARNING_MODULES.length,15);assert.equal(new Set(LEARNING_MODULES.map(m=>m.id)).size,15);for(const m of LEARNING_MODULES)assert.equal(learningModule(m.id),m.id);for(const bad of [null,undefined,'','fake','__proto__'])assert.equal(learningModule(bad),'');assert.equal(LEARNING_MODULES.filter(m=>m.access==='teacher').length,2);});
