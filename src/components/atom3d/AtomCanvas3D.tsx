@@ -158,8 +158,8 @@ export function AtomCanvas3D({ analysis, onInspect }: AtomCanvas3DProps) {
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    const width = Math.max(container.clientWidth, 320);
-    const height = Math.max(container.clientHeight, 320);
+    const width = Math.max(container.clientWidth, 1);
+    const height = Math.max(container.clientHeight, 1);
     renderer.setSize(width, height);
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -558,14 +558,16 @@ export function AtomCanvas3D({ analysis, onInspect }: AtomCanvas3DProps) {
 
     const handleResize = () => {
       if (!container) return;
-      const w = Math.max(container.clientWidth, 320);
-      const h = Math.max(container.clientHeight, 320);
+      const w = Math.max(container.clientWidth, 1);
+      const h = Math.max(container.clientHeight, 1);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       wakeLoopRef.current?.();
     };
-    window.addEventListener('resize', handleResize);
+    const sizeObserver = new ResizeObserver(handleResize);
+    sizeObserver.observe(container);
+    handleResize();
 
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
@@ -731,7 +733,7 @@ export function AtomCanvas3D({ analysis, onInspect }: AtomCanvas3DProps) {
       disposed = true;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
-      window.removeEventListener('resize', handleResize);
+      sizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
       renderer.domElement.removeEventListener('click', handleClick);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);

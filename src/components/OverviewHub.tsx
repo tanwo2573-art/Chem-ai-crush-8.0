@@ -317,7 +317,7 @@ export function OverviewHub({
       </section>
 
       {/* 3 & 4. EIGHT EDUCATIONAL MODULE CARDS (4×2 Grid) + NEWS SIDEBAR (Right on desktop) */}
-      <section aria-label="Білім беру модульдері мен жаңалықтар" className="space-y-3">
+      <section id="systems-directory" aria-label="Білім беру модульдері мен жаңалықтар" className="scroll-mt-20 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#170F2B]">
             Сегіз негізгі оқу модулі
@@ -380,7 +380,7 @@ export function OverviewHub({
 
           {/* 4. News and Updates Sidebar (Right on desktop, below on mobile) */}
           <aside
-            aria-label="Жаңалықтар мен жаңартулар"
+            id="platform-news" style={{scrollMarginTop:80}} aria-label="Жаңалықтар мен жаңартулар"
             className="bg-white border border-[#E5DDF7] rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-xs"
           >
             <div className="space-y-3">
@@ -455,7 +455,7 @@ export function OverviewHub({
             {unt2026Stats.validatedVariantCount} / {unt2026Stats.totalVariantSlots} нұсқа
           </div>
           <div className="text-[11px] text-[#5B4D7A] mt-0.5 tabular-nums">
-            {unt2026Stats.totalValidatedQuestions} сұрақ · 50 баллдық жүйе
+            {unt2026Stats.totalValidatedQuestions} сұрақ орны · 120 бірегей сұрақ
           </div>
         </div>
       </section>

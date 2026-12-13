@@ -73,7 +73,7 @@ export function Unt2026VariantSelector({
               Нұсқа таңдау (№001 – №120)
             </h2>
             <p className="text-xs sm:text-sm text-[#4C3D70]">
-              Әр нұсқада 40 сұрақ (1–25 бір жауапты · 26–30 ортақ контекст · 31–35 сәйкестік [2 б.] ·
+              №004–120 жаттығулары алғашқы үш нұсқаның сұрақтарынан құрастырылған. Әр нұсқада 40 сұрақ (1–25 бір жауапты · 26–30 ортақ контекст · 31–35 сәйкестік [2 б.] ·
               36–40 көп жауапты [2 б.]), ең жоғары 50 балл, деңгей үлесі A: 50% · B: 30% · C: 20%.
               Платформалық жаттығу таймері: {UNT_2026_PRACTICE_MINUTES} минут.
             </p>
@@ -81,13 +81,13 @@ export function Unt2026VariantSelector({
 
           <div className="grid grid-cols-3 gap-2.5 shrink-0 text-center">
             <div className="px-3.5 py-2.5 rounded-xl bg-[#FAF9FE] border border-[#E5DDF7]">
-              <div className="text-[11px] text-[#6B5B8D]">Тексерілген нұсқа</div>
+              <div className="text-[11px] text-[#6B5B8D]">Дайын нұсқа</div>
               <div className="font-mono text-lg font-bold text-[#4C1D95] tabular-nums">
                 {stats.validatedVariantCount}/{stats.totalVariantSlots}
               </div>
             </div>
             <div className="px-3.5 py-2.5 rounded-xl bg-[#FAF9FE] border border-[#E5DDF7]">
-              <div className="text-[11px] text-[#6B5B8D]">Сұрақтар қоры</div>
+              <div className="text-[11px] text-[#6B5B8D]">Сұрақ орны</div>
               <div className="font-mono text-lg font-bold text-[#0891B2] tabular-nums">
                 {stats.totalValidatedQuestions}
               </div>

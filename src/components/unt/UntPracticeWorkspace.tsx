@@ -415,7 +415,7 @@ export function UntPracticeWorkspace({ authToken }: UntPracticeWorkspaceProps) {
       <div className="bg-white border border-[#E5DDF7] rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-3xl">
           <p className="text-xs font-mono text-[#0891B2] font-semibold">
-            CHEM UNT · 2026 СПЕЦИФИКАЦИЯ · {bankStats.validatedVariantCount}/{bankStats.totalVariantSlots} НҰСҚА ({bankStats.totalValidatedQuestions} СҰРАҚ) + {UNT_QUESTION_BANK.length} ТАҚЫРЫПТЫҚ СҰРАҚ
+            CHEM UNT · 2026 СПЕЦИФИКАЦИЯ · {bankStats.validatedVariantCount}/{bankStats.totalVariantSlots} НҰСҚА (120 БІРЕГЕЙ СҰРАҚ) + {UNT_QUESTION_BANK.length} ТАҚЫРЫПТЫҚ СҰРАҚ
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#170F2B]">
             ҰБТ-2026 емтихан орталығы және тақырыптық жаттығу

@@ -1,8 +1,10 @@
 /* © 2026 CHEM AI CRUSH 8.0 — Автор: Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған. */
 
+import { useAuth } from '../../auth/AuthContext';
 import React, { useState } from 'react';
 import { Award, BookOpen, CheckCircle2, Download, FileSpreadsheet, FileText, Printer, Sparkles, Wand2 } from 'lucide-react';
-import { CHEMISTRY_CURRICULUM_DB, type CurriculumTopic } from '../../data/chemistryCurriculum';
+import { assessment, lessonTopics } from '../../data/lessonMaterials';
+import { printMaterial, wordBlob } from './materialExport';
 
 interface AssessmentGeneratorProps {
   token: string | null;
@@ -10,9 +12,10 @@ interface AssessmentGeneratorProps {
 
 export function ChemAssessmentGenerator({ token }: AssessmentGeneratorProps) {
   // Teacher Settings
-  const [schoolName, setSchoolName] = useState<string>('№1специализированная гимназия');
-  const [teacherName, setTeacherName] = useState<string>('Нұрахмет Таңшолпан Серікқызы');
-  const [lessonDate, setLessonDate] = useState<string>('2026-11-24');
+  const { user } = useAuth();
+  const [schoolName, setSchoolName] = useState<string>('');
+  const [teacherName, setTeacherName] = useState<string>(user?.fullName || '');
+  const [lessonDate, setLessonDate] = useState<string>(()=>new Date().toLocaleDateString('sv-SE'));
   const [selectedGrade, setSelectedGrade] = useState<number>(8);
   const [selectedTrack, setSelectedTrack] = useState<'zhmb' | 'qgb' | 'general'>('general');
   const [selectedQuarter, setSelectedQuarter] = useState<number>(1);
@@ -23,20 +26,17 @@ export function ChemAssessmentGenerator({ token }: AssessmentGeneratorProps) {
   const [weeklyQuote, setWeeklyQuote] = useState<string>('«Ғылым — сарқылмас қазына, білім — тозбас тон»');
 
   // Curriculum selection
-  const gradeData = CHEMISTRY_CURRICULUM_DB.find((g) => g.grade === selectedGrade);
-  const availableTopics = gradeData?.topics.filter((t) => t.quarter === selectedQuarter) ?? [];
-  const [activeTopicId, setActiveTopicId] = useState<string>(availableTopics[0]?.id || '');
-
-  const currentTopic: CurriculumTopic = availableTopics.find((t) => t.id === activeTopicId) ||
-    availableTopics[0] || {
-      id: 'default',
-      quarter: 1,
-      unitTitle: '8.1А Стехиометрия және зат мөлшері',
-      topicTitle: 'Зат мөлшері. Моль. Авогадро саны',
-      learningObjectiveCode: '8.1.1.2',
-      learningObjectiveText: 'Зат мөлшерінің өлшем бірлігі — моль және Авогадро тұрақтысын түсіну',
-      keyConcepts: ['Зат мөлшері', 'Моль', 'Авогадро саны'],
-    };
+  const [kind,setKind] = useState('ҚМЖ');
+  const [answers,setAnswers] = useState(false);
+  const track = selectedGrade < 10 ? 'general' : selectedTrack==='qgb' ? 'qgb' : 'jmb';
+  const availableTopics = lessonTopics.filter(t=>t.lesson.grade===selectedGrade &&
+    t.lesson.track===track && t.quarter===selectedQuarter);
+  const [activeTopicId,setActiveTopicId] = useState('');
+  const currentTopic = availableTopics.find(t=>t.id===activeTopicId) || availableTopics[0];
+  const {lesson} = currentTopic;
+  const quarterExam = kind==='ТЖБ';
+  const questions = assessment(quarterExam ? availableTopics.map(t=>t.lesson) : [lesson],
+    quarterExam ? 20 : kind==='БЖБ' ? 10 : 5, answers);
 
   // 5E Timings (Total 45 mins)
   const [timings, setTimings] = useState({
@@ -64,59 +64,38 @@ export function ChemAssessmentGenerator({ token }: AssessmentGeneratorProps) {
     }, 500);
   };
 
-  const handleExportDocx = () => {
-    const textContent = `
-ҚАЗАҚСТАН РЕСПУБЛИКАСЫ БІЛІМ ЖӘНЕ ҒЫЛЫМ МИНИСТРЛІГІ
-ҚЫСҚА МЕРЗІМДІ САБАҚ ЖОСПАРЫ (ҚМЖ)
-(ҚР БҒМ №130 бұйрығы талаптарына сәйкес)
-
+  const material = `${kind} · ${selectedGrade}-сынып · ${selectedQuarter}-тоқсан · ${lesson.trackLabelKk}
 Мектеп: ${schoolName}
-Педагогтің аты-жөні: ${teacherName}
-Күні: ${lessonDate}
-Сынып: ${selectedGrade}-сынып | Тоқсан: ${selectedQuarter}
-Бөлім: ${currentTopic.unitTitle}
-Сабақ тақырыбы: ${currentTopic.topicTitle}
-Оқыту мақсаты: ${currentTopic.learningObjectiveCode} — ${currentTopic.learningObjectiveText}
+Педагог: ${teacherName} · ${lessonDate}
+${quarterExam ? availableTopics.map(t=>t.topicTitle+' — '+t.learningObjectiveText).join('\n') :
+  currentTopic.topicTitle+' — '+currentTopic.learningObjectiveCode+' '+currentTopic.learningObjectiveText}
 
-І. ҰЙЫМДАСТЫРУ КЕЗЕҢІ (${timings.org} мин)
-- Амандасу, түгелдеу, жағымды психологиялық ахуал туғызу. Апта дәйексөзі: "${weeklyQuote}".
+${kind==='ҚМЖ' ? `Ұйымдастыру (${timings.org} мин) — ${weeklyQuote}
+Қайталау (${timings.homework} мин) — ${lesson.titleKk} туралы не білесіз?
+Қызығушылық (${timings.engage} мин) — ${lesson.everydayApplicationKk}
+Зерттеу (${timings.explore} мин) — ${lesson.workedExampleKk.problemKk}
+Түсіндіру (${timings.explain} мин) — ${lesson.summaryKk}
+${lesson.workedExampleKk.solutionStepsKk.join('\n')}
+${lesson.workedExampleKk.answerKk}
+Қолдану (${timings.elaborate} мин) — Жауабыңызды мысалмен негіздеңіз.
+Бағалау (${timings.evaluate} мин)
+${questions}
+Рефлексия (${timings.reflection} мин) — Қандай ұғымды нақтылағыңыз келеді?` : questions}
 
-II. ҮЙ ТАПСЫРМАСЫН ТЕКСЕРУ (${timings.homework} мин)
-1. Зат мөлшері дегеніміз не? Өлшем бірлігі қандай?
-2. Авогадро тұрақтысының сан мәнін атаңыз.
-3. 1 моль кез келген газда қалыпты жағдайда қандай көлем алады?
-4. Молярлық масса мен салыстырмалы молекулалық массаның айырмашылығы қандай?
-5. Есеп: 2 моль судың (H₂O) массасын есептеңіз. (Жауабы: 36 г).
-
-III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
-1. Engage (Қызығушылықты ояту) — ${timings.engage} мин:
-Жағдаят: «Дүкеннен сатып алынған 1 стакан судың ішінде қанша су молекуласы бар екенін қалай есептеуге болады?»
-2. Explore (Зерттеу) — ${timings.explore} мин:
-Топтық жұмыс: 3 топқа үлгілер таратылып, әр топ масса арқылы бөлшек санын табуды зерттейді.
-3. Explain (Түсіндіру) — ${timings.explain} мин:
-Ғылыми түсіндірме: n = m / M және N = n · Na формулаларын қорытып шығару.
-4. Elaborate (Кеңейту) — ${timings.elaborate} мин:
-Деңгейлік есептер (A, B, C) және PISA функционалдық сауаттылық контексті.
-5. Evaluate (Бағалау) — ${timings.evaluate} мин:
-5 тест сұрағы және 10 балдық қалыптастырушы бағалау дескрипторлары.
-6. Кері байланыс пен рефлексия — ${timings.reflection} мин:
-«Химиялық термометр» кері байланыс әдісі.
-
-© 2026 CHEM AI CRUSH 8.0 — Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған.
-    `;
-    const blob = new Blob([textContent], { type: 'application/msword;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `QMZ-${selectedGrade}grade-${currentTopic.topicTitle.replace(/\s+/g, '_')}.docx`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+© 2026 CHEM AI CRUSH 8.0 — Нұрахмет Таңшолпан Серікқызы. Барлық құқықтар қорғалған.`;
+  const handleExportDocx = async () => {
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await wordBlob(material));
+      a.download = `${kind}-${selectedGrade}-${selectedQuarter}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 30000);
+    } catch { alert('Word құжатын жасау мүмкін болмады.'); }
   };
-
   const handleExportPdf = () => {
-    handleExportDocx();
+    try { printMaterial(material); } catch(error) { alert(String(error)); }
   };
 
   return (
@@ -149,12 +128,7 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
             onChange={(e) => {
               const g = Number(e.target.value);
               setSelectedGrade(g);
-              const gObj = CHEMISTRY_CURRICULUM_DB.find((x) => x.grade === g);
-              const firstTop = gObj?.topics[0];
-              if (firstTop) {
-                setSelectedQuarter(firstTop.quarter);
-                setActiveTopicId(firstTop.id);
-              }
+              setActiveTopicId('');
             }}
             className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6FE] bg-white text-xs font-bold text-[#170F2B]"
           >
@@ -180,7 +154,7 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
         <div className="space-y-1.5 md:col-span-2">
           <label className="text-xs font-semibold text-[#4C3D70]">3. Сабақ тақырыбы мен бөлімі:</label>
           <select
-            value={activeTopicId}
+            value={currentTopic.id} disabled={quarterExam}
             onChange={(e) => setActiveTopicId(e.target.value)}
             className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD6FE] bg-white text-xs font-bold text-[#170F2B]"
           >
@@ -197,6 +171,15 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-4 text-sm text-[#4C1D95]">
+        {selectedGrade>=10 && <label>Бағыт <select value={track} onChange={e=>setSelectedTrack(e.target.value==='qgb'?'qgb':'zhmb')}>
+          <option value="jmb">ЖМБ</option><option value="qgb">ҚГБ</option>
+        </select></label>}
+        <label>Құжат <select value={kind} onChange={e=>setKind(e.target.value)}>
+          {['ҚМЖ','БЖБ','ТЖБ','Жұмыс парағы'].map(k=><option key={k}>{k}</option>)}
+        </select></label>
+        <label><input type="checkbox" checked={answers} onChange={e=>setAnswers(e.target.checked)}/> Жауап кілтін қосу</label>
+      </div>
       {/* Display automatic learning objective */}
       <div className="p-4 rounded-xl bg-[#F4F1FC] border border-[#DDD6FE] space-y-1.5">
         <div className="text-xs font-mono font-bold text-[#4C1D95]">
@@ -242,7 +225,7 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
         </div>
       </div>
 
-      {/* Timing adjustments */}
+      {kind==='ҚМЖ' && (
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs font-mono font-bold text-[#4C1D95]">
           <span>САБАҚ КЕЗЕҢДЕРІНІҢ УАҚЫТ БӨЛІНІСІ (БАРЛЫҒЫ: {totalTiming} МИНУТ)</span>
@@ -253,15 +236,15 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
             <div key={key} className="bg-[#FAF9FE] border border-[#DDD6FE] p-2 rounded-xl text-center space-y-1">
               <div className="text-[10px] font-mono uppercase text-[#6B5B8D]">{key}</div>
               <input
-                type="number"
+                type="number" min={0}
                 value={val}
-                onChange={(e) => setTimings({ ...timings, [key]: Number(e.target.value) })}
+                onChange={(e) => setTimings({ ...timings, [key]: Math.max(0, Math.floor(Number(e.target.value))) })}
                 className="w-full text-center font-mono text-xs font-bold py-1 bg-white border border-[#DDD6FE] rounded-lg"
               />
             </div>
           ))}
         </div>
-      </div>
+      </div>)}
 
       <button
         type="button"
@@ -270,7 +253,7 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
         className="w-full py-3.5 rounded-xl bg-[#4C1D95] text-white text-xs sm:text-sm font-semibold hover:bg-[#3B1578] cursor-pointer shadow-md flex items-center justify-center gap-2"
       >
         <Sparkles className="w-4 h-4 text-cyan-300" />
-        <span>{isGenerating ? 'ҚМЖ генерациялануда...' : 'ҚМЖ құрастыру және кестелерді жасау'}</span>
+        <span>{isGenerating ? 'Дайындалуда...' : 'Құжат құрастыру'}</span>
       </button>
 
       {/* Generated Lesson Plan Preview (Table 1 & Table 2) */}
@@ -278,7 +261,7 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
         <div className="space-y-6 pt-6 border-t border-[#F1ECF9]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs font-mono font-bold text-[#0891B2]">
-              ДАЙЫН ҚМЖ ПРЕВЬЮСІ (ҚР БҒМ №130 ТАЛАПТАРЫҒА СӘЙКЕС)
+              {kind} · Алдын ала қарау
             </div>
             <div className="flex flex-wrap gap-2">
               <button
@@ -295,13 +278,14 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#4C1D95] text-white text-xs font-semibold hover:bg-[#3B1578] cursor-pointer shadow-xs"
               >
                 <Download className="w-4 h-4" />
-                <span>PDF жүктеу</span>
+                <span>Басып шығару / PDF сақтау</span>
               </button>
             </div>
           </div>
 
+          {kind!=='ҚМЖ' ? <pre className="whitespace-pre-wrap break-words text-sm">{material}</pre> : <>
           {/* TABLE 1: Metadata */}
-          <div className="border border-[#170F2B] rounded-xl overflow-hidden shadow-sm">
+          <div className="border border-[#170F2B] rounded-xl overflow-x-auto shadow-sm">
             <div className="bg-[#170F2B] text-white px-4 py-2.5 text-xs font-mono font-bold">
               І. САБАҚТЫҢ ЖАЛПЫ СИПАТТАМАСЫ ЖӘНЕ ОҚУ МАҚСАТТАРЫ
             </div>
@@ -333,14 +317,14 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
                 </tr>
                 <tr>
                   <td className="bg-[#FAF9FE] px-4 py-2.5 font-bold text-[#2E1065] border-r border-[#E5DDF7]">Сабақтың мақсаты:</td>
-                  <td className="px-4 py-2.5 text-[#170F2B]">Барлық оқушылар: Зат мөлшері ұғымын біледі. Оқушылардың басым бөлігі: Молярлық масса арқылы есептер шығарады. Кейбір оқушылар: Күрделі стехиометриялық есептерді орындайды.</td>
+                  <td className="px-4 py-2.5 text-[#170F2B]">{currentTopic.learningObjectiveText}</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           {/* TABLE 2: 5E Lesson Stages */}
-          <div className="border border-[#170F2B] rounded-xl overflow-hidden shadow-sm">
+          <div className="border border-[#170F2B] rounded-xl overflow-x-auto shadow-sm">
             <div className="bg-[#4C1D95] text-white px-4 py-2.5 text-xs font-mono font-bold">
               ІІ. САБАҚТЫҢ БАРЫСЫ (5E ҚҰРЫЛЫМЫ ЖӘНЕ БАСҚАУ ДЕСКРИПТОРЛАРЫ)
             </div>
@@ -373,12 +357,12 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
                     Үй тапсырмасы<br/>({timings.homework} мин)
                   </td>
                   <td className="px-3.5 py-3 text-[#170F2B] border-r border-[#E5DDF7]">
-                    5 сұрақ арқылы өткен тақырыпты қайталау: 1) Зат мөлшері дегеніміз не? 2) Авогадро тұрақтысы...
+                    {lesson.titleKk} туралы не білесіз?
                   </td>
                   <td className="px-3.5 py-3 text-[#5B4D7A] border-r border-[#E5DDF7]">
                     Сұрақтарға жеке жауап беріп, өзара тексеріс жасайды.
                   </td>
-                  <td className="px-3.5 py-3 text-[#6B5B8D] border-r border-[#E5DDF7]">Өзара бағалау (10 балл)</td>
+                  <td className="px-3.5 py-3 text-[#6B5B8D] border-r border-[#E5DDF7]">Өзара бағалау</td>
                   <td className="px-3.5 py-3 text-[#0891B2]">Карточкалар</td>
                 </tr>
                 <tr>
@@ -386,7 +370,7 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
                     Engage<br/>({timings.engage} мин)
                   </td>
                   <td className="px-3.5 py-3 text-[#170F2B] border-r border-[#E5DDF7]">
-                    Өмірлік жағдаят: «1 литр суда қанша молекула бар?» Мәселе туындату.
+                    {lesson.everydayApplicationKk}
                   </td>
                   <td className="px-3.5 py-3 text-[#5B4D7A] border-r border-[#E5DDF7]">
                     Ой қозғап, өз болжамдарын ортаға салады.
@@ -399,7 +383,7 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
                     Explore<br/>({timings.explore} мин)
                   </td>
                   <td className="px-3.5 py-3 text-[#170F2B] border-r border-[#E5DDF7]">
-                    Топтық зерттеу жұмысы: 3 топқа әртүрлі заттардың массасы беріліп, бөлшек санын есептеу тапсырылады.
+                    {lesson.workedExampleKk.problemKk}
                   </td>
                   <td className="px-3.5 py-3 text-[#5B4D7A] border-r border-[#E5DDF7]">
                     Топта есептеп, ортақ шешімді плакатқа түсіреді.
@@ -412,10 +396,10 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
                     Explain<br/>({timings.explain} мин)
                   </td>
                   <td className="px-3.5 py-3 text-[#170F2B] border-r border-[#E5DDF7]">
-                    Ғылыми теорияны түсіндіру: n = m/M, N = n·Na формуларын жүйелеу.
+                    {lesson.summaryKk}
                   </td>
                   <td className="px-3.5 py-3 text-[#5B4D7A] border-r border-[#E5DDF7]">
-                    Дәптерге формулаларды жазып, түртіп алу.
+                    Шешу жолын түсіндіреді.
                   </td>
                   <td className="px-3.5 py-3 text-[#6B5B8D] border-r border-[#E5DDF7]">Мұғалім бағалауы</td>
                   <td className="px-3.5 py-3 text-[#0891B2]">Презентация</td>
@@ -443,7 +427,7 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
                   <td className="px-3.5 py-3 text-[#5B4D7A] border-r border-[#E5DDF7]">
                     Тестті орындап, дұрыс жауаппен тексереді.
                   </td>
-                  <td className="px-3.5 py-3 text-[#6B5B8D] border-r border-[#E5DDF7]">Жиынтық балл (10 балл)</td>
+                  <td className="px-3.5 py-3 text-[#6B5B8D] border-r border-[#E5DDF7]">Жиынтық балл (5 балл)</td>
                   <td className="px-3.5 py-3 text-[#0891B2]">Тест карточкалары</td>
                 </tr>
                 <tr>
@@ -462,6 +446,8 @@ III. 5E САБАҚ КЕЗЕҢДЕРІ ТАБЛИЦАСЫ:
               </tbody>
             </table>
           </div>
+          <pre className="whitespace-pre-wrap break-words text-sm">{questions}</pre>
+          </>}
         </div>
       )}
     </div>
