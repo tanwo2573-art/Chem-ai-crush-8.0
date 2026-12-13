@@ -8,3 +8,5 @@ All 14 public tables have RLS enabled.
 - chemistry_learning_paths, chemistry_learning_progress, chemistry_question_bank, student_question_history, test_attempts.
 
 chem81_private stores quiz_keys, super_admin, teacher_invites and teacher_requests. Keep sensitive operations behind existing RPCs. No storage buckets or storage policies and no published Realtime tables were observed. Do not infer authorization solely from metadata.
+
+Proposed 20261213090100_chem9_practice.sql adds an RLS best-result table and chem9_answer RPC. Only a student can submit. The RPC recomputes answers and never downgrades a solved row. Each distinct solved version yields 10 practice XP on read. It is not a credential or evidence of independent work. No writes to legacy progress. Apply only after review in staging. No production migration performed.

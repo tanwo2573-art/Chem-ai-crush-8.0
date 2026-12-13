@@ -1,0 +1,12 @@
+.chem9{max-width:960px;margin:1.5rem auto;padding:0 12px;color:#28164c;overflow-wrap:anywhere}
+.chem9 section,.chem9 article{background:white;border:1px solid #ded4f9;border-radius:22px;padding:clamp(12px,3vw,28px);margin-bottom:16px;box-shadow:0 8px 24px #33156609}
+.chem9 article{background:#f8f6ff;margin-top:1rem}
+.chem9 h1,.chem9 h2{font-size:clamp(18px,2vw,24px);line-height:1.4;font-weight:750}
+.chem9 h2,.chem9 p,.chem9 details{margin:1em 0}
+.chem9 :is(button,select,input){max-width:100%;border:1px solid #baabe4;border-radius:12px;padding:10px;background:white;margin:3px}
+.chem9 button,.chem9 summary{cursor:pointer;color:#4c1d95;font-weight:650}
+.chem9 button:is(:hover,[aria-pressed=true]){background:#4c1d95;color:white}
+.chem9 button:disabled{opacity:.55;cursor:default}
+.chem9 progress{accent-color:#07868f}
+.chemi{display:grid;place-items:center;width:58px;height:58px;background:radial-gradient(circle at 32% 25%,white,#51e2d5 38%,#07868f 83%);border-radius:50%;font:bold 24px system-ui;box-shadow:0 5px 0 #493184}
+@media(prefers-reduced-motion:no-preference){.chemi{animation:float9 3s ease-in-out infinite alternate}@keyframes float9{to{transform:translateY(-4px) rotate(6deg)}}}
