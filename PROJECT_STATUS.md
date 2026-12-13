@@ -37,3 +37,6 @@ SMART CLASS cinematic increment: original illustrated SVG CHEMI, themed mission 
 
 
 CHEM QUEST rebuild: replaces repeated sodium question generator with selected Academy content, 11 local game mechanics plus random selection, all 229 module choices, cartoon SVG/CSS design, real share URL and projector mode. No AI generation, cloud results, online battle, QR or standalone game export in this increment; CSS 3D room is not a laboratory simulator. Browser tests pending; preserve database.
+
+
+CONTENT PRO increment: five additional authored SMART CLASS topic drafts (atom/isotopes, air/combustion, mole, kinetics, metallurgy) include 25 explanatory frames, 15 group tasks, 15 model/research questions, 10 contextual questions and 25 individual questions; topic-specific CSS/SVG visual models with toggled conditions and observations. Six authored lessons including Calcium; remaining 223 are existing Academy-derived templates. No real video, full 3D rendering, independent review, production browser test, or database change claimed.

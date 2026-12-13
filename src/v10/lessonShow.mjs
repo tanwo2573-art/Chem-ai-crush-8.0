@@ -1,3 +1,4 @@
+import {topicPacks} from './topicPacks.mjs';
 export const missions=[
  {id:'welcome',title:'Шаттық шеңбері',icon:'☀',min:3,scene:'Біздің зерттеу сапарымыз басталды'},
  {id:'teams',title:'Команда құру',icon:'✦',min:3,scene:'Зерттеушілер командасы'},
@@ -45,6 +46,7 @@ export const calcium={
 export function packLesson(lesson,previous){
  const q=(x)=>[x.promptKk,x.optionsKk,x.correctIndex,x.explanationKk];
  const base={id:lesson.id,name:'CHEM MISSION',subtitle:lesson.titleKk,story:'CHEMI зерттеу орталығында '+lesson.titleKk+' тақырыбы бойынша білім картасын ашамыз. Әр кезеңде ғылыми дәлел жинап, қорытынды жасаймыз.',frames:lesson.theorySectionsKk.map((s,i)=>[String(i+1).padStart(2,'0')+' · '+s.headingKk,s.bodyKk,'']),groups:Array.from({length:3},(_,i)=>{const group=lesson.theorySectionsKk.filter((_,j)=>j%3===i);return ['ЗЕРТТЕУШІ '+(i+1),'Зерттеу және түсіндіру','Берілген ұғымдарды талдап, мысал мен қорытынды ұсыныңдар: '+group.map(x=>x.headingKk).join('; '),'1-кадр: ұғым; 2-кадр: түсіндіру немесе мысал; 3-кадр: қорытынды.',group.map(x=>x.headingKk+' — '+x.bodyKk).join('\n')];}),lab:lesson.questions.slice(0,3).map(q),pisa:{context:lesson.workedExampleKk.problemKk||lesson.everydayApplicationKk||'',questions:[]},individual:lesson.questions.slice(5,10).map(q),custom:false};
- const selected=lesson.id===calcium.id?{...base,...calcium,custom:true}:base;
+ const authored=topicPacks.find(p=>p.id===lesson.id);
+ const selected=lesson.id===calcium.id?{...base,...calcium,theme:'calcium',custom:true}:authored?{...base,...authored,custom:true}:base;
  return {...selected,recall:(previous?.questions||lesson.questions).slice(0,3).map(q),recallTitle:previous?.titleKk||'Бастапқы білімді анықтау',pairs:lesson.matchPairs||[]};
 }
