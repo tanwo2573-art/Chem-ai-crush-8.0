@@ -13,6 +13,8 @@ test('all practice contexts map to existing lessons; export neutralizes formula 
 test('isolated PostgreSQL: server keys, best score, replay and restrictive visibility',async()=>{
  const {db,as}=await database('20261213090100_chem9_practice.sql');
  try{
+ await db.exec(await (await import('node:fs/promises')).readFile('supabase/migrations/20261213090300_chem9_more_practice.sql','utf8'));
+ assert.equal(new Set(tasks.map(t=>t.id)).size,15);
  const submit=async(t,v)=>(await db.query('select chem9_answer($1,$2) ok',[t,v])).rows[0].ok;
  const count=async()=>(await db.query('select * from chem9_practice where solved')).rows.length;
  await as(3);
@@ -21,11 +23,11 @@ test('isolated PostgreSQL: server keys, best score, replay and restrictive visib
    assert.equal(await submit(t.id,t.answer),true);
    await submit(t.id,t.answer);await submit(t.id,1);
  }
- assert.equal(await count(),5);
+ assert.equal(await count(),tasks.length);
  await assert.rejects(submit('unknown',1));
  await assert.rejects(db.exec('update chem9_practice set solved=false'));
  await as(4);assert.equal(await count(),0);await submit('water-1',9);
- await as(1);assert.equal(await count(),5);await assert.rejects(submit('water-1',9));
+ await as(1);assert.equal(await count(),tasks.length);await assert.rejects(submit('water-1',9));
  await as(2);assert.equal(await count(),1);
  await db.exec('set role anon');await assert.rejects(submit('water-1',9));
  }finally{await db.close()}
